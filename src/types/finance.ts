@@ -4,7 +4,7 @@ export type AccountId = "cash" | "bank" | "ewallet";
 
 export type CategoryId = "makan" | "transport" | "belanja" | "lainnya";
 
-export type CashflowPeriod = "thisWeek" | "lastWeek";
+export type CashflowPeriod = "thisWeek" | "thisMonth" | "thisYear";
 
 export interface Account {
   id: AccountId;

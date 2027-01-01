@@ -6,15 +6,17 @@ import { formatCompact, formatRupiah } from "../utils/format";
 
 const periodLabels: Record<CashflowPeriod, string> = {
   thisWeek: "Minggu Ini",
-  lastWeek: "Minggu Lalu",
+  thisMonth: "Bulan Ini",
+  thisYear: "Tahun Ini",
 };
 
 const DAY_LABELS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
+const MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 
-function getWeekStart(date: Date, weekOffset: number): Date {
+function getWeekStart(date: Date): Date {
   const start = new Date(date);
   const dayIndex = (start.getDay() + 6) % 7;
-  start.setDate(start.getDate() - dayIndex + weekOffset * 7);
+  start.setDate(start.getDate() - dayIndex);
   start.setHours(0, 0, 0, 0);
   return start;
 }
@@ -25,6 +27,10 @@ function getNiceStep(value: number): number {
   const fraction = value / 10 ** exponent;
   const niceFraction = fraction <= 1 ? 1 : fraction <= 2 ? 2 : fraction <= 5 ? 5 : 10;
   return niceFraction * 10 ** exponent;
+}
+
+function emptyPoints(labels: string[]): CashflowPoint[] {
+  return labels.map((day) => ({ day, income: 0, expense: 0 }));
 }
 
 interface ChartTooltipProps {
@@ -69,10 +75,41 @@ export default function CashflowChart({ transactions }: CashflowChartProps) {
   const [period, setPeriod] = useState<CashflowPeriod>("thisWeek");
 
   const chart = useMemo(() => {
-    const weekStart = getWeekStart(new Date(), period === "thisWeek" ? 0 : -1);
-    const weekEnd = new Date(weekStart);
-    weekEnd.setDate(weekEnd.getDate() + 7);
-    const data: CashflowPoint[] = DAY_LABELS.map((day) => ({ day, income: 0, expense: 0 }));
+    const now = new Date();
+    let data: CashflowPoint[];
+    let startTime: number;
+    let endTime: number;
+    let getBucket: (date: Date) => number;
+
+    if (period === "thisWeek") {
+      const weekStart = getWeekStart(now);
+      const weekEnd = new Date(weekStart);
+      weekEnd.setDate(weekEnd.getDate() + 7);
+      data = emptyPoints(DAY_LABELS);
+      startTime = weekStart.getTime();
+      endTime = weekEnd.getTime();
+      getBucket = (date) => (date.getDay() + 6) % 7;
+    } else if (period === "thisMonth") {
+      const year = now.getFullYear();
+      const month = now.getMonth();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const labels: string[] = [];
+      for (let start = 1; start <= daysInMonth; start += 7) {
+        const end = Math.min(start + 6, daysInMonth);
+        labels.push(start === end ? `${start}` : `${start}–${end}`);
+      }
+      data = emptyPoints(labels);
+      startTime = new Date(year, month, 1).getTime();
+      endTime = new Date(year, month + 1, 1).getTime();
+      getBucket = (date) => Math.floor((date.getDate() - 1) / 7);
+    } else {
+      const year = now.getFullYear();
+      data = emptyPoints(MONTH_LABELS);
+      startTime = new Date(year, 0, 1).getTime();
+      endTime = new Date(year + 1, 0, 1).getTime();
+      getBucket = (date) => date.getMonth();
+    }
+
     let income = 0;
     let expense = 0;
 
@@ -80,13 +117,14 @@ export default function CashflowChart({ transactions }: CashflowChartProps) {
       if (transaction.type === "transfer") return;
       const date = new Date(transaction.createdAt);
       const time = date.getTime();
-      if (time < weekStart.getTime() || time >= weekEnd.getTime()) return;
-      const dayIndex = (date.getDay() + 6) % 7;
+      if (Number.isNaN(time) || time < startTime || time >= endTime) return;
+      const index = getBucket(date);
+      if (index < 0 || index >= data.length) return;
       if (transaction.type === "income") {
-        data[dayIndex].income += transaction.amount;
+        data[index].income += transaction.amount;
         income += transaction.amount;
       } else {
-        data[dayIndex].expense += transaction.amount;
+        data[index].expense += transaction.amount;
         expense += transaction.amount;
       }
     });
