@@ -1,14 +1,31 @@
 import { useMemo, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { cashflowByPeriod } from "../data/seed";
-import type { CashflowPeriod } from "../types/finance";
+import type { CashflowPeriod, CashflowPoint, Transaction } from "../types/finance";
 import { formatCompact, formatRupiah } from "../utils/format";
 
 const periodLabels: Record<CashflowPeriod, string> = {
   thisWeek: "Minggu Ini",
   lastWeek: "Minggu Lalu",
 };
+
+const DAY_LABELS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
+
+function getWeekStart(date: Date, weekOffset: number): Date {
+  const start = new Date(date);
+  const dayIndex = (start.getDay() + 6) % 7;
+  start.setDate(start.getDate() - dayIndex + weekOffset * 7);
+  start.setHours(0, 0, 0, 0);
+  return start;
+}
+
+function getNiceStep(value: number): number {
+  if (value <= 0) return 1;
+  const exponent = Math.floor(Math.log10(value));
+  const fraction = value / 10 ** exponent;
+  const niceFraction = fraction <= 1 ? 1 : fraction <= 2 ? 2 : fraction <= 5 ? 5 : 10;
+  return niceFraction * 10 ** exponent;
+}
 
 interface ChartTooltipProps {
   active?: boolean;
@@ -44,10 +61,47 @@ function ChartTooltip({ active, label, payload }: ChartTooltipProps) {
   );
 }
 
-export default function CashflowChart() {
+interface CashflowChartProps {
+  transactions: Transaction[];
+}
+
+export default function CashflowChart({ transactions }: CashflowChartProps) {
   const [period, setPeriod] = useState<CashflowPeriod>("thisWeek");
-  const data = cashflowByPeriod[period];
-  const totals = useMemo(() => data[data.length - 1], [data]);
+
+  const chart = useMemo(() => {
+    const weekStart = getWeekStart(new Date(), period === "thisWeek" ? 0 : -1);
+    const weekEnd = new Date(weekStart);
+    weekEnd.setDate(weekEnd.getDate() + 7);
+    const data: CashflowPoint[] = DAY_LABELS.map((day) => ({ day, income: 0, expense: 0 }));
+    let income = 0;
+    let expense = 0;
+
+    transactions.forEach((transaction) => {
+      if (transaction.type === "transfer") return;
+      const date = new Date(transaction.createdAt);
+      const time = date.getTime();
+      if (time < weekStart.getTime() || time >= weekEnd.getTime()) return;
+      const dayIndex = (date.getDay() + 6) % 7;
+      if (transaction.type === "income") {
+        data[dayIndex].income += transaction.amount;
+        income += transaction.amount;
+      } else {
+        data[dayIndex].expense += transaction.amount;
+        expense += transaction.amount;
+      }
+    });
+
+    const maxValue = data.reduce((max, point) => Math.max(max, point.income, point.expense), 0);
+    const step = getNiceStep(maxValue > 0 ? (maxValue * 1.15) / 3 : 50_000);
+    const yMax = step * 3;
+
+    return {
+      data,
+      totals: { income, expense },
+      yMax,
+      yTicks: [0, step, step * 2, yMax],
+    };
+  }, [transactions, period]);
 
   return (
     <section className="min-w-0 rounded-3xl border border-white/[0.06] bg-[#141512] p-5 sm:p-6">
@@ -78,18 +132,18 @@ export default function CashflowChart() {
         <div className="flex items-center gap-2">
           <span className="h-2.5 w-2.5 rounded-full bg-[#c7ff3d]" />
           <span className="text-white/50">Pemasukan:</span>
-          <span className="font-semibold text-white">{formatRupiah(totals.income)}</span>
+          <span className="font-semibold text-white">{formatRupiah(chart.totals.income)}</span>
         </div>
         <div className="flex items-center gap-2">
           <span className="h-2.5 w-2.5 rounded-full bg-[#ff4f5e]" />
           <span className="text-white/50">Pengeluaran:</span>
-          <span className="font-semibold text-white">{formatRupiah(totals.expense)}</span>
+          <span className="font-semibold text-white">{formatRupiah(chart.totals.expense)}</span>
         </div>
       </div>
 
       <div className="mt-5 h-[260px] w-full sm:h-[300px]">
         <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={data} margin={{ top: 10, right: 6, left: 0, bottom: 0 }}>
+          <AreaChart data={chart.data} margin={{ top: 10, right: 6, left: 0, bottom: 0 }}>
             <defs>
               <linearGradient id="incomeFill" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="#c7ff3d" stopOpacity={0.32} />
@@ -114,8 +168,8 @@ export default function CashflowChart() {
               tickLine={false}
               tick={{ fill: "rgba(255,255,255,0.45)", fontSize: 12 }}
               tickFormatter={(value: number) => formatCompact(value)}
-              domain={[0, 5_500_000]}
-              ticks={[0, 2_500_000, 5_000_000]}
+              domain={[0, chart.yMax]}
+              ticks={chart.yTicks}
             />
             <Tooltip
               content={<ChartTooltip />}
