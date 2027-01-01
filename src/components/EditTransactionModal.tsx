@@ -1,9 +1,10 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Trash2, X } from "lucide-react";
+import DateTimePicker from "./DateTimePicker";
 import { categories } from "../data/seed";
 import type { Account, AccountId, CategoryId, Transaction, TransactionUpdate } from "../types/finance";
-import { formatDigits, fromDateTimeLocal, parseDigits, toDateTimeLocal } from "../utils/format";
+import { formatDigits, parseDigits } from "../utils/format";
 
 interface EditTransactionModalProps {
   transaction: Transaction;
@@ -71,7 +72,7 @@ export default function EditTransactionModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 backdrop-blur-sm sm:items-center"
+      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/70 p-4 backdrop-blur-sm sm:items-center"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -226,19 +227,13 @@ export default function EditTransactionModal({
           )}
 
           <div>
-            <label htmlFor="edit-date" className={labelClass}>
-              Tanggal & Jam
-            </label>
-            <input
-              id="edit-date"
-              type="datetime-local"
-              value={toDateTimeLocal(createdAt)}
-              onChange={(event) => {
-                if (!event.target.value) return;
-                setCreatedAt(fromDateTimeLocal(event.target.value));
+            <p className={labelClass}>Tanggal & Jam</p>
+            <DateTimePicker
+              value={createdAt}
+              onChange={(next) => {
+                setCreatedAt(next);
                 setError("");
               }}
-              className={fieldClass}
             />
           </div>
 

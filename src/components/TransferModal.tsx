@@ -1,8 +1,9 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { X } from "lucide-react";
+import DateTimePicker from "./DateTimePicker";
 import type { Account, AccountId, TransferInput } from "../types/finance";
-import { formatDigits, fromDateTimeLocal, parseDigits, toDateTimeLocal } from "../utils/format";
+import { formatDigits, parseDigits } from "../utils/format";
 
 interface TransferModalProps {
   accounts: Account[];
@@ -146,19 +147,13 @@ export default function TransferModal({
           </div>
 
           <div>
-            <label htmlFor="transfer-date" className={labelClass}>
-              Tanggal & Jam
-            </label>
-            <input
-              id="transfer-date"
-              type="datetime-local"
-              value={toDateTimeLocal(createdAt)}
-              onChange={(event) => {
-                if (!event.target.value) return;
-                setCreatedAt(fromDateTimeLocal(event.target.value));
+            <p className={labelClass}>Tanggal & Jam</p>
+            <DateTimePicker
+              value={createdAt}
+              onChange={(next) => {
+                setCreatedAt(next);
                 setError("");
               }}
-              className={fieldClass}
             />
           </div>
 
