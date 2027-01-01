@@ -20,7 +20,32 @@ export interface Transaction {
   amount: number;
   accountId: AccountId;
   toAccountId?: AccountId;
-  time: string;
+  createdAt: string;
+}
+
+export interface TransactionInput {
+  title: string;
+  type: "income" | "expense";
+  category: CategoryId;
+  amount: number;
+  accountId: AccountId;
+  createdAt: string;
+}
+
+export interface TransactionUpdate {
+  title: string;
+  category: CategoryId | null;
+  amount: number;
+  accountId: AccountId;
+  toAccountId?: AccountId;
+  createdAt: string;
+}
+
+export interface TransferInput {
+  amount: number;
+  fromAccountId: AccountId;
+  toAccountId: AccountId;
+  createdAt: string;
 }
 
 export interface CashflowPoint {
