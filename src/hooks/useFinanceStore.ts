@@ -60,7 +60,14 @@ function isTransaction(value: unknown): value is Transaction {
 }
 
 function sortTransactions(transactions: Transaction[]): Transaction[] {
-  return [...transactions].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  return transactions
+    .map((transaction, index) => ({
+      transaction,
+      index,
+      time: new Date(transaction.createdAt).getTime(),
+    }))
+    .sort((a, b) => b.time - a.time || a.index - b.index)
+    .map((item) => item.transaction);
 }
 
 function cloneSeed(): StoredFinance {

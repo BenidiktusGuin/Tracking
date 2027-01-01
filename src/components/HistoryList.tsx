@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowRightLeft, Car, MoreHorizontal, ShoppingBag, UtensilsCrossed } from "lucide-react";
+import { ArrowRightLeft, Car, ChevronRight, MoreHorizontal, ShoppingBag, UtensilsCrossed } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import EditTransactionModal from "./EditTransactionModal";
+import HistoryModal from "./HistoryModal";
 import type { Account, AccountId, CategoryId, Transaction, TransactionType, TransactionUpdate } from "../types/finance";
-import { formatRupiah, formatTime } from "../utils/format";
+import { formatDateKey, formatRupiah, formatTime } from "../utils/format";
 
 const categoryIcons: Record<CategoryId, LucideIcon> = {
   makan: UtensilsCrossed,
@@ -12,6 +13,8 @@ const categoryIcons: Record<CategoryId, LucideIcon> = {
   belanja: ShoppingBag,
   lainnya: MoreHorizontal,
 };
+
+const DASHBOARD_LIMIT = 4;
 
 function getAccountName(accounts: Account[], accountId: AccountId): string {
   return accounts.find((account) => account.id === accountId)?.name ?? "";
@@ -56,21 +59,57 @@ export default function HistoryList({
   onDeleteTransaction,
 }: HistoryListProps) {
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
 
   const sortedTransactions = useMemo(
-    () => [...transactions].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()),
+    () =>
+      transactions
+        .map((transaction, index) => ({
+          transaction,
+          index,
+          time: new Date(transaction.createdAt).getTime(),
+        }))
+        .sort((a, b) => b.time - a.time || a.index - b.index)
+        .map((item) => item.transaction),
     [transactions],
   );
 
+  const visibleTransactions = useMemo(() => {
+    const todayKey = formatDateKey(new Date());
+    const today: Transaction[] = [];
+    const others: Transaction[] = [];
+    sortedTransactions.forEach((transaction) => {
+      if (formatDateKey(transaction.createdAt) === todayKey) {
+        if (today.length < DASHBOARD_LIMIT) today.push(transaction);
+      } else {
+        others.push(transaction);
+      }
+    });
+    return [...today, ...others].slice(0, DASHBOARD_LIMIT);
+  }, [sortedTransactions]);
+
   return (
     <section className="min-w-0 rounded-3xl border border-white/[0.06] bg-[#141512] p-5 sm:p-6">
-      <h2 className="text-lg font-semibold tracking-tight text-white sm:text-xl">Riwayat</h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-lg font-semibold tracking-tight text-white sm:text-xl">Riwayat</h2>
 
-      {sortedTransactions.length === 0 ? (
+        {sortedTransactions.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setIsHistoryOpen(true)}
+            className="flex shrink-0 items-center gap-1 rounded-full border border-white/10 px-3 py-1.5 text-xs font-semibold text-white/75 transition-transform duration-100 ease-out hover:bg-white/5 hover:text-white active:scale-105"
+          >
+            <span>Lihat Semua</span>
+            <ChevronRight size={14} strokeWidth={2.4} />
+          </button>
+        )}
+      </div>
+
+      {visibleTransactions.length === 0 ? (
         <p className="mt-4 text-sm text-white/40">Belum ada transaksi.</p>
       ) : (
         <ul className="mt-4 divide-y divide-white/[0.05] [&>li:first-child>button]:pt-1 [&>li:last-child>button]:pb-0">
-          {sortedTransactions.map((transaction) => {
+          {visibleTransactions.map((transaction) => {
             const Icon = getIcon(transaction);
             return (
               <li key={transaction.id}>
@@ -112,6 +151,18 @@ export default function HistoryList({
             onClose={() => setEditingTransaction(null)}
             onUpdate={onUpdateTransaction}
             onDelete={onDeleteTransaction}
+          />,
+          document.body,
+        )}
+
+      {isHistoryOpen &&
+        createPortal(
+          <HistoryModal
+            transactions={sortedTransactions}
+            accounts={accounts}
+            onClose={() => setIsHistoryOpen(false)}
+            onUpdateTransaction={onUpdateTransaction}
+            onDeleteTransaction={onDeleteTransaction}
           />,
           document.body,
         )}
