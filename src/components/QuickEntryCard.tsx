@@ -16,7 +16,7 @@ const categoryIcons: Record<CategoryId, LucideIcon> = {
 };
 
 const amountTextClass =
-  "font-sans! text-4xl! font-bold! leading-none! tracking-tight! text-black! sm:text-5xl!";
+  "font-sans! text-3xl! font-bold! leading-none! tracking-tight! text-black! md:text-5xl!";
 
 interface QuickEntryCardProps {
   activeAccount: Account;
@@ -71,6 +71,7 @@ export default function QuickEntryCard({ activeAccount, onAddTransaction }: Quic
     });
     if (!saved) return;
     setDigits("");
+    setCustomTitle("");
     if (type === "income") {
       playIncomeSfx();
     } else {
@@ -79,9 +80,9 @@ export default function QuickEntryCard({ activeAccount, onAddTransaction }: Quic
   };
 
   return (
-    <section className="min-w-0 rounded-3xl bg-[#c7ff3d] p-5 text-black sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <h2 className="text-lg font-bold tracking-tight sm:text-xl">Catat Cepat</h2>
+    <section className="min-w-0 rounded-3xl bg-[#c7ff3d] p-4 text-black md:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-2 md:gap-3">
+        <h2 className="text-base font-bold tracking-tight md:text-xl">Catat Cepat</h2>
 
         <div ref={pickerRef} className="relative shrink-0">
           <button
@@ -89,7 +90,7 @@ export default function QuickEntryCard({ activeAccount, onAddTransaction }: Quic
             aria-label="Ubah tanggal dan jam"
             aria-expanded={isPickerOpen}
             onClick={() => setIsPickerOpen((open) => !open)}
-            className="flex items-center gap-1.5 rounded-full px-1 py-0.5 text-xs font-medium text-black/65 transition-transform duration-100 ease-out active:scale-105 sm:text-sm"
+            className="flex items-center gap-1.5 rounded-full px-1 py-0.5 text-xs! font-medium text-black/65 transition-transform duration-100 ease-out active:scale-105 md:text-base!"
           >
             <span>{formatTimestamp(new Date(createdAt))}</span>
             <Pencil size={13} strokeWidth={2.4} />
@@ -103,7 +104,7 @@ export default function QuickEntryCard({ activeAccount, onAddTransaction }: Quic
         </div>
       </div>
 
-      <div className="mt-4 flex items-baseline gap-2">
+      <div className="mt-3 flex items-baseline gap-2 md:mt-4">
         <span className={amountTextClass}>Rp</span>
         <input
           type="text"
@@ -117,7 +118,7 @@ export default function QuickEntryCard({ activeAccount, onAddTransaction }: Quic
         />
       </div>
 
-      <div className="mt-5 flex flex-wrap gap-2.5">
+      <div className="mt-3 flex flex-wrap gap-2 md:mt-5 md:gap-2.5">
         {categories.map((category) => {
           const Icon = categoryIcons[category.id];
           const selected = category.id === selectedCategory;
@@ -126,14 +127,17 @@ export default function QuickEntryCard({ activeAccount, onAddTransaction }: Quic
               key={category.id}
               type="button"
               aria-pressed={selected}
-              onClick={() => setSelectedCategory(category.id)}
-              className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-transform duration-100 ease-out active:scale-105 sm:text-sm ${
+              onClick={() => {
+                setSelectedCategory(category.id);
+                if (category.id !== "lainnya") setCustomTitle("");
+              }}
+              className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs! font-semibold transition-transform duration-100 ease-out active:scale-105 md:px-3 md:py-2 md:text-base! ${
                 selected
                   ? "border-[#11120f] bg-[#11120f] text-[#c7ff3d]"
                   : "border-black/15 bg-black/[0.04] text-black/75 hover:bg-black/[0.08]"
               }`}
             >
-              <Icon size={15} strokeWidth={2.2} />
+              <Icon size={15} strokeWidth={2.2} className="h-3.5 w-3.5 md:h-[15px] md:w-[15px]" />
               <span>{category.label}</span>
             </button>
           );
@@ -148,25 +152,25 @@ export default function QuickEntryCard({ activeAccount, onAddTransaction }: Quic
           placeholder="Nama transaksi (mis. Beli e-course)"
           value={customTitle}
           onChange={(event) => setCustomTitle(event.target.value)}
-          className="mt-3 w-full rounded-xl border border-black/15 bg-black/[0.04] px-3.5 py-2.5 text-sm font-medium text-black outline-none transition-colors placeholder:text-black/40 focus:border-black/35"
+          className="mt-2.5 w-full rounded-xl border border-black/15 bg-black/[0.04] px-3 py-2 text-xs! font-medium text-black outline-none transition-colors placeholder:text-black/40 focus:border-black/35 md:mt-3 md:px-3.5 md:py-2.5 md:text-base!"
         />
       )}
 
-      <div className="mt-5 grid grid-cols-2 gap-3">
+      <div className="mt-4 grid grid-cols-2 gap-2.5 md:mt-5 md:gap-3">
         <button
           type="button"
           onClick={() => handleSave("expense")}
-          className="flex items-center justify-center gap-2 rounded-full bg-[#ff4f5e] px-4 py-3.5 text-sm font-semibold text-white transition-transform duration-100 ease-out active:scale-105 sm:text-base"
+          className="flex items-center justify-center gap-1.5 rounded-full bg-[#ff4f5e] px-3 py-3 text-sm! font-semibold text-white transition-transform duration-100 ease-out active:scale-105 md:gap-2 md:px-4 md:py-3.5 md:text-base!"
         >
-          <Minus size={18} strokeWidth={2.5} />
+          <Minus size={18} strokeWidth={2.5} className="h-4 w-4 md:h-[18px] md:w-[18px]" />
           <span>Pengeluaran</span>
         </button>
         <button
           type="button"
           onClick={() => handleSave("income")}
-          className="flex items-center justify-center gap-2 rounded-full bg-[#11120f] px-4 py-3.5 text-sm font-semibold text-white transition-transform duration-100 ease-out active:scale-105 sm:text-base"
+          className="flex items-center justify-center gap-1.5 rounded-full bg-[#11120f] px-3 py-3 text-sm! font-semibold text-white transition-transform duration-100 ease-out active:scale-105 md:gap-2 md:px-4 md:py-3.5 md:text-base!"
         >
-          <Plus size={18} strokeWidth={2.5} />
+          <Plus size={18} strokeWidth={2.5} className="h-4 w-4 md:h-[18px] md:w-[18px]" />
           <span>Pemasukan</span>
         </button>
       </div>

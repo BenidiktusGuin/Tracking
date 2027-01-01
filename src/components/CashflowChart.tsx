@@ -142,16 +142,16 @@ export default function CashflowChart({ transactions }: CashflowChartProps) {
   }, [transactions, period]);
 
   return (
-    <section className="min-w-0 rounded-3xl border border-white/[0.06] bg-[#141512] p-5 sm:p-6">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold tracking-tight text-white sm:text-xl">Arus Kas</h2>
+    <section className="min-w-0 rounded-3xl border border-white/[0.06] bg-[#141512] p-4 md:p-6">
+      <div className="flex items-center justify-between gap-2 md:gap-3">
+        <h2 className="text-base font-semibold tracking-tight text-white md:text-xl">Arus Kas</h2>
 
         <div className="relative">
           <select
             aria-label="Filter periode arus kas"
             value={period}
             onChange={(event) => setPeriod(event.target.value as CashflowPeriod)}
-            className="cursor-pointer appearance-none rounded-xl border border-white/10 bg-[#1a1b17] py-2 pl-3.5 pr-9 text-xs font-medium text-white/80 outline-none transition-transform duration-100 ease-out focus:border-white/25 active:scale-105 sm:text-sm"
+            className="cursor-pointer appearance-none rounded-xl border border-white/10 bg-[#1a1b17] py-1.5 pl-3 pr-8 text-xs! font-medium text-white/80 outline-none transition-transform duration-100 ease-out focus:border-white/25 active:scale-105 md:py-2 md:pl-3.5 md:pr-9 md:text-base!"
           >
             {(Object.keys(periodLabels) as CashflowPeriod[]).map((key) => (
               <option key={key} value={key} className="bg-[#1a1b17] text-white">
@@ -160,26 +160,26 @@ export default function CashflowChart({ transactions }: CashflowChartProps) {
             ))}
           </select>
           <ChevronDown
-            className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-white/50"
+            className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white/50 md:right-3 md:h-[15px] md:w-[15px]"
             size={15}
           />
         </div>
       </div>
 
-      <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
-        <div className="flex items-center gap-2">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#c7ff3d]" />
+      <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[11px] md:mt-4 md:gap-x-6 md:gap-y-2 md:text-sm">
+        <div className="flex items-center gap-1.5 md:gap-2">
+          <span className="h-2 w-2 rounded-full bg-[#c7ff3d] md:h-2.5 md:w-2.5" />
           <span className="text-white/50">Pemasukan:</span>
           <span className="font-semibold text-white">{formatRupiah(chart.totals.income)}</span>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#ff4f5e]" />
+        <div className="flex items-center gap-1.5 md:gap-2">
+          <span className="h-2 w-2 rounded-full bg-[#ff4f5e] md:h-2.5 md:w-2.5" />
           <span className="text-white/50">Pengeluaran:</span>
           <span className="font-semibold text-white">{formatRupiah(chart.totals.expense)}</span>
         </div>
       </div>
 
-      <div className="mt-5 h-[260px] w-full sm:h-[300px]">
+      <div className="mt-3 h-32 w-full sm:h-36 md:mt-5 md:h-[300px]">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={chart.data} margin={{ top: 10, right: 6, left: 0, bottom: 0 }}>
             <defs>
