@@ -1,13 +1,10 @@
+import { useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { ArrowRightLeft, Car, MoreHorizontal, ShoppingBag, UtensilsCrossed } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { accounts, transactions } from "../data/seed";
-import type { AccountId, CategoryId, Transaction, TransactionType } from "../types/finance";
-import { formatRupiah } from "../utils/format";
-
-const accountNames = accounts.reduce<Record<AccountId, string>>(
-  (names, account) => ({ ...names, [account.id]: account.name }),
-  { cash: "", bank: "", ewallet: "" },
-);
+import EditTransactionModal from "./EditTransactionModal";
+import type { Account, AccountId, CategoryId, Transaction, TransactionType, TransactionUpdate } from "../types/finance";
+import { formatRupiah, formatTime } from "../utils/format";
 
 const categoryIcons: Record<CategoryId, LucideIcon> = {
   makan: UtensilsCrossed,
@@ -16,16 +13,21 @@ const categoryIcons: Record<CategoryId, LucideIcon> = {
   lainnya: MoreHorizontal,
 };
 
+function getAccountName(accounts: Account[], accountId: AccountId): string {
+  return accounts.find((account) => account.id === accountId)?.name ?? "";
+}
+
 function getIcon(transaction: Transaction): LucideIcon {
   if (transaction.type === "transfer") return ArrowRightLeft;
   return categoryIcons[transaction.category ?? "lainnya"];
 }
 
-function getSubtitle(transaction: Transaction): string {
+function getSubtitle(transaction: Transaction, accounts: Account[]): string {
+  const time = formatTime(transaction.createdAt);
   if (transaction.type === "transfer" && transaction.toAccountId) {
-    return `${transaction.time} • ${accountNames[transaction.accountId]} → ${accountNames[transaction.toAccountId]}`;
+    return `${time} • ${getAccountName(accounts, transaction.accountId)} → ${getAccountName(accounts, transaction.toAccountId)}`;
   }
-  return `${transaction.time} • ${accountNames[transaction.accountId]}`;
+  return `${time} • ${getAccountName(accounts, transaction.accountId)}`;
 }
 
 function getAmountClass(type: TransactionType): string {
@@ -40,34 +42,79 @@ function getAmountText(transaction: Transaction): string {
   return formatRupiah(transaction.amount);
 }
 
-export default function HistoryList() {
+interface HistoryListProps {
+  transactions: Transaction[];
+  accounts: Account[];
+  onUpdateTransaction: (id: string, updates: TransactionUpdate) => boolean;
+  onDeleteTransaction: (id: string) => void;
+}
+
+export default function HistoryList({
+  transactions,
+  accounts,
+  onUpdateTransaction,
+  onDeleteTransaction,
+}: HistoryListProps) {
+  const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
+
+  const sortedTransactions = useMemo(
+    () => [...transactions].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()),
+    [transactions],
+  );
+
   return (
     <section className="min-w-0 rounded-3xl border border-white/[0.06] bg-[#141512] p-5 sm:p-6">
       <h2 className="text-lg font-semibold tracking-tight text-white sm:text-xl">Riwayat</h2>
 
-      <ul className="mt-4 divide-y divide-white/[0.05]">
-        {transactions.map((transaction) => {
-          const Icon = getIcon(transaction);
-          return (
-            <li key={transaction.id} className="flex items-center gap-3.5 py-3.5 first:pt-1 last:pb-0 sm:gap-4">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/[0.06] bg-white/[0.05] text-white/75">
-                <Icon size={18} strokeWidth={1.9} />
-              </span>
+      {sortedTransactions.length === 0 ? (
+        <p className="mt-4 text-sm text-white/40">Belum ada transaksi.</p>
+      ) : (
+        <ul className="mt-4 divide-y divide-white/[0.05] [&>li:first-child>button]:pt-1 [&>li:last-child>button]:pb-0">
+          {sortedTransactions.map((transaction) => {
+            const Icon = getIcon(transaction);
+            return (
+              <li key={transaction.id}>
+                <button
+                  type="button"
+                  onClick={() => setEditingTransaction(transaction)}
+                  className="flex w-full items-center gap-3.5 py-3.5 text-left transition-transform duration-100 ease-out active:scale-105 sm:gap-4"
+                >
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/[0.06] bg-white/[0.05] text-white/75">
+                    <Icon size={18} strokeWidth={1.9} />
+                  </span>
 
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-white sm:text-[15px]">{transaction.title}</p>
-                <p className="mt-0.5 truncate text-xs text-white/45">{getSubtitle(transaction)}</p>
-              </div>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium text-white sm:text-[15px]">
+                      {transaction.title}
+                    </span>
+                    <span className="mt-0.5 block truncate text-xs text-white/45">
+                      {getSubtitle(transaction, accounts)}
+                    </span>
+                  </span>
 
-              <p
-                className={`shrink-0 text-sm font-semibold tabular-nums sm:text-[15px] ${getAmountClass(transaction.type)}`}
-              >
-                {getAmountText(transaction)}
-              </p>
-            </li>
-          );
-        })}
-      </ul>
+                  <span
+                    className={`shrink-0 text-sm font-semibold tabular-nums sm:text-[15px] ${getAmountClass(transaction.type)}`}
+                  >
+                    {getAmountText(transaction)}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {editingTransaction &&
+        createPortal(
+          <EditTransactionModal
+            transaction={editingTransaction}
+            accounts={accounts}
+            onClose={() => setEditingTransaction(null)}
+            onUpdate={onUpdateTransaction}
+            onDelete={onDeleteTransaction}
+          />,
+          document.body,
+        )}
     </section>
   );
 }
