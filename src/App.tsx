@@ -1,22 +1,36 @@
+import { useState } from "react";
+import AnalyticsView from "./components/AnalyticsView";
 import CashflowChart from "./components/CashflowChart";
 import HeaderSaldo from "./components/HeaderSaldo";
 import HistoryList from "./components/HistoryList";
 import QuickEntryCard from "./components/QuickEntryCard";
+import Sidebar from "./components/Sidebar";
+import type { SidebarView } from "./components/Sidebar";
 import { useFinanceStore } from "./hooks/useFinanceStore";
 
 export default function App() {
   const {
+    wallets,
+    activeWalletId,
     accounts,
     transactions,
     totalBalance,
+    currency,
     activeAccountId,
     setActiveAccountId,
+    selectWallet,
+    createWallet,
+    renameWallet,
+    deleteWallet,
     addTransaction,
     updateTransaction,
     deleteTransaction,
     transferBalance,
   } = useFinanceStore();
+  const [view, setView] = useState<SidebarView>("homepage");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
+  const activeWallet = wallets.find((wallet) => wallet.id === activeWalletId) ?? wallets[0];
   const activeAccount = accounts.find((account) => account.id === activeAccountId) ?? accounts[0];
 
   return (
@@ -26,29 +40,66 @@ export default function App() {
         className="pointer-events-none absolute inset-x-0 top-0 h-[620px] bg-[radial-gradient(ellipse_65%_55%_at_50%_-5%,rgba(199,206,61,0.22),rgba(120,112,42,0.1)_38%,transparent_72%)]"
       />
 
-      <main className="relative mx-auto w-full max-w-7xl px-4 pb-8 pt-4 sm:px-6 md:pb-12 md:pt-10 lg:px-8">
-        <HeaderSaldo
-          totalBalance={totalBalance}
-          accounts={accounts}
-          activeAccountId={activeAccountId}
-          onSelectAccount={setActiveAccountId}
-          onTransfer={transferBalance}
-        />
+      <Sidebar
+        open={sidebarOpen}
+        view={view}
+        wallets={wallets}
+        activeWalletId={activeWalletId}
+        onClose={() => setSidebarOpen(false)}
+        onSelectView={setView}
+        onSelectWallet={selectWallet}
+        onCreateWallet={createWallet}
+        onRenameWallet={renameWallet}
+        onDeleteWallet={deleteWallet}
+      />
 
-        <div className="mt-4 grid grid-cols-1 gap-4 md:mt-7 md:gap-5 lg:grid-cols-2 lg:items-start lg:gap-6">
-          <CashflowChart transactions={transactions} />
+      <div className="relative min-h-screen">
+        <main className="relative mx-auto w-full max-w-7xl px-4 pb-8 pt-4 sm:px-6 md:pb-12 md:pt-10 lg:px-8">
+          {view === "homepage" ? (
+            <>
+              <HeaderSaldo
+                totalBalance={totalBalance}
+                accounts={accounts}
+                currency={currency}
+                walletName={activeWallet.name}
+                activeAccountId={activeAccountId}
+                onOpenSidebar={() => setSidebarOpen(true)}
+                onSelectAccount={setActiveAccountId}
+                onTransfer={transferBalance}
+              />
 
-          <div className="flex min-w-0 flex-col gap-4 md:gap-5 lg:gap-6">
-            <QuickEntryCard activeAccount={activeAccount} onAddTransaction={addTransaction} />
-            <HistoryList
+              <div className="mt-4 grid grid-cols-1 gap-4 md:mt-7 md:gap-5 lg:grid-cols-2 lg:items-start lg:gap-6">
+                <CashflowChart transactions={transactions} currency={currency} />
+
+                <div className="flex min-w-0 flex-col gap-4 md:gap-5 lg:gap-6">
+                  <QuickEntryCard
+                    key={`quick-${activeWalletId}`}
+                    activeAccount={activeAccount}
+                    currency={currency}
+                    onAddTransaction={addTransaction}
+                  />
+                  <HistoryList
+                    key={`history-${activeWalletId}`}
+                    transactions={transactions}
+                    accounts={accounts}
+                    currency={currency}
+                    onUpdateTransaction={updateTransaction}
+                    onDeleteTransaction={deleteTransaction}
+                  />
+                </div>
+              </div>
+            </>
+          ) : (
+            <AnalyticsView
+              key={`analytics-${activeWalletId}`}
               transactions={transactions}
-              accounts={accounts}
-              onUpdateTransaction={updateTransaction}
-              onDeleteTransaction={deleteTransaction}
+              currency={currency}
+              walletName={activeWallet.name}
+              onOpenSidebar={() => setSidebarOpen(true)}
             />
-          </div>
-        </div>
-      </main>
+          )}
+        </main>
+      </div>
     </div>
   );
 }

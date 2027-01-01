@@ -3,12 +3,19 @@ import type { FormEvent } from "react";
 import { Trash2, X } from "lucide-react";
 import DateTimePicker from "./DateTimePicker";
 import { categories } from "../data/seed";
-import type { Account, AccountId, CategoryId, Transaction, TransactionUpdate } from "../types/finance";
-import { formatDigits, parseDigits } from "../utils/format";
+import type { Account, AccountId, CategoryId, Currency, Transaction, TransactionUpdate } from "../types/finance";
+import {
+  allowsDecimal,
+  amountInputToNumber,
+  formatAmountInput,
+  getCurrencySymbol,
+  parseAmountInput,
+} from "../utils/format";
 
 interface EditTransactionModalProps {
   transaction: Transaction;
   accounts: Account[];
+  currency: Currency;
   onClose: () => void;
   onUpdate: (id: string, updates: TransactionUpdate) => boolean;
   onDelete: (id: string) => void;
@@ -21,13 +28,14 @@ const labelClass = "mb-1.5 block text-xs font-medium text-white/50";
 export default function EditTransactionModal({
   transaction,
   accounts,
+  currency,
   onClose,
   onUpdate,
   onDelete,
 }: EditTransactionModalProps) {
   const isTransfer = transaction.type === "transfer";
   const [title, setTitle] = useState(transaction.title);
-  const [digits, setDigits] = useState(String(transaction.amount));
+  const [amountInput, setAmountInput] = useState(() => parseAmountInput(String(transaction.amount), currency));
   const [category, setCategory] = useState<CategoryId>(transaction.category ?? "lainnya");
   const [accountId, setAccountId] = useState<AccountId>(transaction.accountId);
   const [toAccountId, setToAccountId] = useState<AccountId>(
@@ -41,13 +49,13 @@ export default function EditTransactionModal({
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const amount = Number(digits || "0");
+    const amount = amountInputToNumber(amountInput);
     if (amount <= 0) {
-      setError("Nominal harus lebih dari 0.");
+      setError("Amount must be greater than 0.");
       return;
     }
     if (isTransfer && accountId === toAccountId) {
-      setError("Rekening asal dan tujuan harus berbeda.");
+      setError("From and to accounts must be different.");
       return;
     }
     const saved = onUpdate(transaction.id, {
@@ -59,7 +67,7 @@ export default function EditTransactionModal({
       createdAt,
     });
     if (!saved) {
-      setError("Perubahan gagal disimpan.");
+      setError("Failed to save changes.");
       return;
     }
     onClose();
@@ -85,11 +93,11 @@ export default function EditTransactionModal({
       >
         <div className="flex items-center justify-between gap-3">
           <h2 id="edit-transaction-title" className="text-lg font-semibold tracking-tight text-white sm:text-xl">
-            Edit Transaksi
+            Edit Transaction
           </h2>
           <button
             type="button"
-            aria-label="Tutup"
+            aria-label="Close"
             onClick={onClose}
             className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-white/55 transition-transform duration-100 ease-out hover:bg-white/5 hover:text-white active:scale-105"
           >
@@ -100,13 +108,13 @@ export default function EditTransactionModal({
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           <div>
             <label htmlFor="edit-title" className={labelClass}>
-              Judul / Catatan
+              Title
             </label>
             <input
               id="edit-title"
               type="text"
               autoComplete="off"
-              placeholder="Judul transaksi"
+              placeholder="Transaction title"
               value={title}
               onChange={(event) => {
                 setTitle(event.target.value);
@@ -118,19 +126,19 @@ export default function EditTransactionModal({
 
           <div>
             <label htmlFor="edit-amount" className={labelClass}>
-              Nominal
+              Amount
             </label>
             <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-[#0b0c0a] px-3.5 py-2.5 transition-colors focus-within:border-white/30">
-              <span className="text-sm font-semibold text-white/45">Rp</span>
+              <span className="text-sm font-semibold text-white/45">{getCurrencySymbol(currency)}</span>
               <input
                 id="edit-amount"
                 type="text"
-                inputMode="numeric"
+                inputMode={allowsDecimal(currency) ? "decimal" : "numeric"}
                 autoComplete="off"
                 placeholder="0"
-                value={formatDigits(digits)}
+                value={formatAmountInput(amountInput, currency)}
                 onChange={(event) => {
-                  setDigits(parseDigits(event.target.value));
+                  setAmountInput(parseAmountInput(event.target.value, currency));
                   setError("");
                 }}
                 className="w-full min-w-0 bg-transparent text-lg font-semibold text-white outline-none placeholder:text-white/25"
@@ -142,7 +150,7 @@ export default function EditTransactionModal({
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label htmlFor="edit-from-account" className={labelClass}>
-                  Dari Rekening
+                  From Account
                 </label>
                 <select
                   id="edit-from-account"
@@ -162,7 +170,7 @@ export default function EditTransactionModal({
               </div>
               <div>
                 <label htmlFor="edit-to-account" className={labelClass}>
-                  Ke Rekening
+                  To Account
                 </label>
                 <select
                   id="edit-to-account"
@@ -185,7 +193,7 @@ export default function EditTransactionModal({
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label htmlFor="edit-category" className={labelClass}>
-                  Kategori
+                  Category
                 </label>
                 <select
                   id="edit-category"
@@ -205,7 +213,7 @@ export default function EditTransactionModal({
               </div>
               <div>
                 <label htmlFor="edit-account" className={labelClass}>
-                  Rekening
+                  Account
                 </label>
                 <select
                   id="edit-account"
@@ -227,7 +235,7 @@ export default function EditTransactionModal({
           )}
 
           <div>
-            <p className={labelClass}>Tanggal & Jam</p>
+            <p className={labelClass}>Date &amp; Time</p>
             <DateTimePicker
               value={createdAt}
               onChange={(next) => {
@@ -246,13 +254,13 @@ export default function EditTransactionModal({
                 onClick={onClose}
                 className="rounded-full border border-white/10 px-4 py-3 text-sm font-semibold text-white transition-transform duration-100 ease-out active:scale-105"
               >
-                Batal
+                Cancel
               </button>
               <button
                 type="submit"
                 className="rounded-full bg-[#f4f6ee] px-4 py-3 text-sm font-semibold text-[#0b0c0a] transition-transform duration-100 ease-out active:scale-105"
               >
-                Simpan
+                Save
               </button>
             </div>
             <button
@@ -261,7 +269,7 @@ export default function EditTransactionModal({
               className="flex w-full items-center justify-center gap-2 rounded-full border border-[#ff4f5e]/30 bg-[#ff4f5e]/10 px-4 py-3 text-sm font-semibold text-[#ff4f5e] transition-transform duration-100 ease-out active:scale-105"
             >
               <Trash2 size={16} strokeWidth={2.2} />
-              <span>Hapus Transaksi</span>
+              <span>Delete</span>
             </button>
           </div>
         </form>

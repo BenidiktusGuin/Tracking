@@ -1,0 +1,125 @@
+import { useState } from "react";
+import type { FormEvent } from "react";
+import { X } from "lucide-react";
+import type { Currency } from "../types/finance";
+import { CURRENCIES } from "../utils/format";
+
+interface NewWalletModalProps {
+  onClose: () => void;
+  onCreate: (name: string, currency: Currency) => boolean;
+}
+
+const fieldClass =
+  "w-full rounded-xl border border-white/10 bg-[#0b0c0a] px-3.5 py-2.5 text-sm text-white outline-none transition-colors placeholder:text-white/25 focus:border-white/30";
+const labelClass = "mb-1.5 block text-xs font-medium text-white/50";
+
+export default function NewWalletModal({ onClose, onCreate }: NewWalletModalProps) {
+  const [name, setName] = useState("");
+  const [currency, setCurrency] = useState<Currency>("USD");
+  const [error, setError] = useState("");
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const trimmed = name.trim();
+    if (!trimmed) {
+      setError("Wallet name is required.");
+      return;
+    }
+    const created = onCreate(trimmed, currency);
+    if (!created) {
+      setError("Failed to create wallet.");
+      return;
+    }
+    onClose();
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-[70] flex items-end justify-center bg-black/70 p-4 backdrop-blur-sm sm:items-center"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="new-wallet-modal-title"
+        className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-3xl border border-white/10 bg-[#141512] p-5 shadow-2xl sm:p-6"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="new-wallet-modal-title" className="text-lg font-semibold tracking-tight text-white sm:text-xl">
+            New Wallet
+          </h2>
+          <button
+            type="button"
+            aria-label="Close"
+            onClick={onClose}
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-white/55 transition-transform duration-100 ease-out hover:bg-white/5 hover:text-white active:scale-105"
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+          <div>
+            <label htmlFor="new-wallet-name" className={labelClass}>
+              Wallet Name
+            </label>
+            <input
+              id="new-wallet-name"
+              type="text"
+              autoComplete="off"
+              autoFocus
+              placeholder="e.g. Travel"
+              value={name}
+              onChange={(event) => {
+                setName(event.target.value);
+                setError("");
+              }}
+              className={fieldClass}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="new-wallet-currency" className={labelClass}>
+              Currency
+            </label>
+            <select
+              id="new-wallet-currency"
+              value={currency}
+              onChange={(event) => {
+                setCurrency(event.target.value as Currency);
+                setError("");
+              }}
+              className={`${fieldClass} cursor-pointer`}
+            >
+              {CURRENCIES.map((option) => (
+                <option key={option} value={option} className="bg-[#141512] text-white">
+                  {option}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {error && <p className="text-xs font-medium text-[#ff4f5e]">{error}</p>}
+
+          <div className="grid grid-cols-2 gap-3 pt-1">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-full border border-white/10 px-4 py-3 text-sm font-semibold text-white transition-transform duration-100 ease-out active:scale-105"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="rounded-full bg-[#f4f6ee] px-4 py-3 text-sm font-semibold text-[#0b0c0a] transition-transform duration-100 ease-out active:scale-105"
+            >
+              Create Wallet
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

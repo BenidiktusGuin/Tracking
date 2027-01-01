@@ -4,8 +4,16 @@ import { ArrowRightLeft, Car, ChevronRight, MoreHorizontal, ShoppingBag, Utensil
 import type { LucideIcon } from "lucide-react";
 import EditTransactionModal from "./EditTransactionModal";
 import HistoryModal from "./HistoryModal";
-import type { Account, AccountId, CategoryId, Transaction, TransactionType, TransactionUpdate } from "../types/finance";
-import { formatDateKey, formatRupiah, formatTime } from "../utils/format";
+import type {
+  Account,
+  AccountId,
+  CategoryId,
+  Currency,
+  Transaction,
+  TransactionType,
+  TransactionUpdate,
+} from "../types/finance";
+import { formatCurrency, formatDateKey, formatTime } from "../utils/format";
 
 const categoryIcons: Record<CategoryId, LucideIcon> = {
   makan: UtensilsCrossed,
@@ -39,15 +47,17 @@ function getAmountClass(type: TransactionType): string {
   return "text-white/85";
 }
 
-function getAmountText(transaction: Transaction): string {
-  if (transaction.type === "expense") return `-${formatRupiah(transaction.amount)}`;
-  if (transaction.type === "income") return `+${formatRupiah(transaction.amount)}`;
-  return formatRupiah(transaction.amount);
+function getAmountText(transaction: Transaction, currency: Currency): string {
+  const formatted = formatCurrency(transaction.amount, currency);
+  if (transaction.type === "expense") return `-${formatted}`;
+  if (transaction.type === "income") return `+${formatted}`;
+  return formatted;
 }
 
 interface HistoryListProps {
   transactions: Transaction[];
   accounts: Account[];
+  currency: Currency;
   onUpdateTransaction: (id: string, updates: TransactionUpdate) => boolean;
   onDeleteTransaction: (id: string) => void;
 }
@@ -55,6 +65,7 @@ interface HistoryListProps {
 export default function HistoryList({
   transactions,
   accounts,
+  currency,
   onUpdateTransaction,
   onDeleteTransaction,
 }: HistoryListProps) {
@@ -91,7 +102,7 @@ export default function HistoryList({
   return (
     <section className="min-w-0 rounded-3xl border border-white/[0.06] bg-[#141512] p-5 sm:p-6">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold tracking-tight text-white sm:text-xl">Riwayat</h2>
+        <h2 className="text-lg font-semibold tracking-tight text-white sm:text-xl">History</h2>
 
         {sortedTransactions.length > 0 && (
           <button
@@ -99,14 +110,14 @@ export default function HistoryList({
             onClick={() => setIsHistoryOpen(true)}
             className="flex shrink-0 items-center gap-1 rounded-full border border-white/10 px-3 py-1.5 text-xs font-semibold text-white/75 transition-transform duration-100 ease-out hover:bg-white/5 hover:text-white active:scale-105"
           >
-            <span>Lihat Semua</span>
+            <span>See All</span>
             <ChevronRight size={14} strokeWidth={2.4} />
           </button>
         )}
       </div>
 
       {visibleTransactions.length === 0 ? (
-        <p className="mt-4 text-sm text-white/40">Belum ada transaksi.</p>
+        <p className="mt-4 text-sm text-white/40">No transactions yet.</p>
       ) : (
         <ul className="mt-4 divide-y divide-white/[0.05] [&>li:first-child>button]:pt-1 [&>li:last-child>button]:pb-0">
           {visibleTransactions.map((transaction) => {
@@ -134,7 +145,7 @@ export default function HistoryList({
                   <span
                     className={`shrink-0 text-sm font-semibold tabular-nums sm:text-[15px] ${getAmountClass(transaction.type)}`}
                   >
-                    {getAmountText(transaction)}
+                    {getAmountText(transaction, currency)}
                   </span>
                 </button>
               </li>
@@ -148,6 +159,7 @@ export default function HistoryList({
           <EditTransactionModal
             transaction={editingTransaction}
             accounts={accounts}
+            currency={currency}
             onClose={() => setEditingTransaction(null)}
             onUpdate={onUpdateTransaction}
             onDelete={onDeleteTransaction}
@@ -160,6 +172,7 @@ export default function HistoryList({
           <HistoryModal
             transactions={sortedTransactions}
             accounts={accounts}
+            currency={currency}
             onClose={() => setIsHistoryOpen(false)}
             onUpdateTransaction={onUpdateTransaction}
             onDeleteTransaction={onDeleteTransaction}

@@ -6,6 +6,8 @@ export type CategoryId = "makan" | "transport" | "belanja" | "lainnya";
 
 export type CashflowPeriod = "thisWeek" | "thisMonth" | "thisYear";
 
+export type Currency = "USD" | "IDR" | "EUR";
+
 export interface Account {
   id: AccountId;
   name: string;
@@ -21,6 +23,14 @@ export interface Transaction {
   accountId: AccountId;
   toAccountId?: AccountId;
   createdAt: string;
+}
+
+export interface Wallet {
+  id: string;
+  name: string;
+  currency: Currency;
+  accounts: Account[];
+  transactions: Transaction[];
 }
 
 export interface TransactionInput {

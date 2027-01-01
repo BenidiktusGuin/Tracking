@@ -1,25 +1,31 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { accounts as seedAccounts, transactions as seedTransactions } from "../data/seed";
+import { createEmptyAccounts, seedWallet } from "../data/seed";
 import type {
   Account,
   AccountId,
+  Currency,
   Transaction,
   TransactionInput,
   TransactionUpdate,
   TransferInput,
+  Wallet,
 } from "../types/finance";
 
-const STORAGE_KEY = "keuangan-simpel:finance:v1";
+const STORAGE_KEY = "tracking:finance:v2";
 
 const ACCOUNT_IDS: AccountId[] = ["cash", "bank", "ewallet"];
 
 interface StoredFinance {
-  accounts: Account[];
-  transactions: Transaction[];
+  wallets: Wallet[];
+  activeWalletId: string;
 }
 
 function isAccountId(value: unknown): value is AccountId {
   return value === "cash" || value === "bank" || value === "ewallet";
+}
+
+function isCurrency(value: unknown): value is Currency {
+  return value === "USD" || value === "IDR" || value === "EUR";
 }
 
 function isCategoryId(value: unknown): boolean {
@@ -59,6 +65,22 @@ function isTransaction(value: unknown): value is Transaction {
   );
 }
 
+function isWallet(value: unknown): value is Wallet {
+  if (typeof value !== "object" || value === null) return false;
+  const wallet = value as Partial<Wallet>;
+  return (
+    typeof wallet.id === "string" &&
+    typeof wallet.name === "string" &&
+    isCurrency(wallet.currency) &&
+    Array.isArray(wallet.accounts) &&
+    wallet.accounts.length === ACCOUNT_IDS.length &&
+    wallet.accounts.every(isAccount) &&
+    ACCOUNT_IDS.every((id) => (wallet.accounts as Account[]).some((account) => account.id === id)) &&
+    Array.isArray(wallet.transactions) &&
+    wallet.transactions.every(isTransaction)
+  );
+}
+
 function sortTransactions(transactions: Transaction[]): Transaction[] {
   return transactions
     .map((transaction, index) => ({
@@ -70,10 +92,19 @@ function sortTransactions(transactions: Transaction[]): Transaction[] {
     .map((item) => item.transaction);
 }
 
-function cloneSeed(): StoredFinance {
+function cloneWallet(wallet: Wallet): Wallet {
   return {
-    accounts: seedAccounts.map((account) => ({ ...account })),
-    transactions: sortTransactions(seedTransactions.map((transaction) => ({ ...transaction }))),
+    ...wallet,
+    accounts: wallet.accounts.map((account) => ({ ...account })),
+    transactions: sortTransactions(wallet.transactions.map((transaction) => ({ ...transaction }))),
+  };
+}
+
+function cloneSeed(): StoredFinance {
+  const wallet = cloneWallet(seedWallet);
+  return {
+    wallets: [wallet],
+    activeWalletId: wallet.id,
   };
 }
 
@@ -85,16 +116,15 @@ function loadInitialState(): StoredFinance {
       if (typeof parsed === "object" && parsed !== null) {
         const stored = parsed as Partial<StoredFinance>;
         if (
-          Array.isArray(stored.accounts) &&
-          Array.isArray(stored.transactions) &&
-          stored.accounts.length === seedAccounts.length &&
-          stored.accounts.every(isAccount) &&
-          stored.transactions.every(isTransaction) &&
-          ACCOUNT_IDS.every((id) => (stored.accounts as Account[]).some((account) => account.id === id))
+          Array.isArray(stored.wallets) &&
+          stored.wallets.length > 0 &&
+          stored.wallets.every(isWallet)
         ) {
+          const wallets = (stored.wallets as Wallet[]).map(cloneWallet);
+          const activeWallet = wallets.find((wallet) => wallet.id === stored.activeWalletId) ?? wallets[0];
           return {
-            accounts: stored.accounts as Account[],
-            transactions: sortTransactions(stored.transactions as Transaction[]),
+            wallets,
+            activeWalletId: activeWallet.id,
           };
         }
       }
@@ -108,6 +138,11 @@ function loadInitialState(): StoredFinance {
 function normalizeDate(value: string): string {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? new Date().toISOString() : date.toISOString();
+}
+
+function normalizeAmount(value: number): number {
+  if (!Number.isFinite(value)) return 0;
+  return Math.round((value + Number.EPSILON) * 100) / 100;
 }
 
 function createId(): string {
@@ -132,13 +167,14 @@ function applyEffect(accounts: Account[], transaction: Transaction, direction: 1
         balance += transaction.amount * direction;
       }
     }
-    return balance === account.balance ? account : { ...account, balance };
+    const nextBalance = normalizeAmount(balance);
+    return nextBalance === account.balance ? account : { ...account, balance: nextBalance };
   });
 }
 
 export function useFinanceStore() {
   const [state, setState] = useState<StoredFinance>(loadInitialState);
-  const [activeAccountId, setActiveAccountId] = useState<AccountId>("cash");
+  const [activeAccountId, setActiveAccountIdState] = useState<AccountId>("cash");
 
   useEffect(() => {
     try {
@@ -148,17 +184,93 @@ export function useFinanceStore() {
     }
   }, [state]);
 
+  const activeWallet = useMemo(
+    () => state.wallets.find((wallet) => wallet.id === state.activeWalletId) ?? state.wallets[0],
+    [state.wallets, state.activeWalletId],
+  );
+  const accounts = activeWallet.accounts;
+  const transactions = activeWallet.transactions;
+
   const totalBalance = useMemo(
-    () => state.accounts.reduce((total, account) => total + account.balance, 0),
-    [state.accounts],
+    () => normalizeAmount(accounts.reduce((total, account) => total + account.balance, 0)),
+    [accounts],
+  );
+
+  const setActiveAccountId = useCallback((accountId: AccountId) => {
+    if (!isAccountId(accountId)) return;
+    setActiveAccountIdState(accountId);
+  }, []);
+
+  const selectWallet = useCallback(
+    (id: string): boolean => {
+      if (!state.wallets.some((wallet) => wallet.id === id)) return false;
+      if (state.activeWalletId !== id) {
+        setState((current) =>
+          current.wallets.some((wallet) => wallet.id === id) ? { ...current, activeWalletId: id } : current,
+        );
+        setActiveAccountIdState("cash");
+      }
+      return true;
+    },
+    [state.wallets, state.activeWalletId],
+  );
+
+  const createWallet = useCallback((name: string, currency: Currency): boolean => {
+    const trimmed = name.trim();
+    if (!trimmed || !isCurrency(currency)) return false;
+    const wallet: Wallet = {
+      id: createId(),
+      name: trimmed,
+      currency,
+      accounts: createEmptyAccounts(),
+      transactions: [],
+    };
+    setState((current) => ({
+      wallets: [...current.wallets, wallet],
+      activeWalletId: wallet.id,
+    }));
+    setActiveAccountIdState("cash");
+    return true;
+  }, []);
+
+  const renameWallet = useCallback(
+    (id: string, name: string): boolean => {
+      const trimmed = name.trim();
+      if (!trimmed || !state.wallets.some((wallet) => wallet.id === id)) return false;
+      setState((current) => ({
+        ...current,
+        wallets: current.wallets.map((wallet) => (wallet.id === id ? { ...wallet, name: trimmed } : wallet)),
+      }));
+      return true;
+    },
+    [state.wallets],
+  );
+
+  const deleteWallet = useCallback(
+    (id: string): boolean => {
+      if (state.wallets.length <= 1 || !state.wallets.some((wallet) => wallet.id === id)) return false;
+      setState((current) => {
+        if (current.wallets.length <= 1) return current;
+        const remaining = current.wallets.filter((wallet) => wallet.id !== id);
+        if (remaining.length === current.wallets.length) return current;
+        const activeDeleted = current.activeWalletId === id;
+        return {
+          wallets: remaining,
+          activeWalletId: activeDeleted ? remaining[0].id : current.activeWalletId,
+        };
+      });
+      if (state.activeWalletId === id) setActiveAccountIdState("cash");
+      return true;
+    },
+    [state.wallets, state.activeWalletId],
   );
 
   const addTransaction = useCallback((input: TransactionInput): boolean => {
-    const amount = Math.floor(input.amount);
+    const amount = normalizeAmount(input.amount);
     if (!Number.isFinite(amount) || amount <= 0 || !isAccountId(input.accountId)) return false;
     const transaction: Transaction = {
       id: createId(),
-      title: input.title.trim() || "Tanpa Judul",
+      title: input.title.trim() || "Untitled",
       type: input.type,
       category: input.category,
       amount,
@@ -166,18 +278,27 @@ export function useFinanceStore() {
       createdAt: normalizeDate(input.createdAt),
     };
     setState((current) => ({
-      accounts: applyEffect(current.accounts, transaction, 1),
-      transactions: sortTransactions([transaction, ...current.transactions]),
+      ...current,
+      wallets: current.wallets.map((wallet) =>
+        wallet.id === current.activeWalletId
+          ? {
+              ...wallet,
+              accounts: applyEffect(wallet.accounts, transaction, 1),
+              transactions: sortTransactions([transaction, ...wallet.transactions]),
+            }
+          : wallet,
+      ),
     }));
     return true;
   }, []);
 
   const updateTransaction = useCallback((id: string, updates: TransactionUpdate): boolean => {
-    const amount = Math.floor(updates.amount);
+    const amount = normalizeAmount(updates.amount);
     if (!Number.isFinite(amount) || amount <= 0 || !isAccountId(updates.accountId)) return false;
     setState((current) => {
-      const existing = current.transactions.find((transaction) => transaction.id === id);
-      if (!existing) return current;
+      const wallet = current.wallets.find((item) => item.id === current.activeWalletId);
+      const existing = wallet?.transactions.find((transaction) => transaction.id === id);
+      if (!wallet || !existing) return current;
       if (existing.type === "transfer") {
         if (
           !updates.toAccountId ||
@@ -196,11 +317,19 @@ export function useFinanceStore() {
         toAccountId: existing.type === "transfer" ? updates.toAccountId : undefined,
         createdAt: normalizeDate(updates.createdAt),
       };
-      const reverted = applyEffect(current.accounts, existing, -1);
+      const reverted = applyEffect(wallet.accounts, existing, -1);
       return {
-        accounts: applyEffect(reverted, updated, 1),
-        transactions: sortTransactions(
-          current.transactions.map((transaction) => (transaction.id === id ? updated : transaction)),
+        ...current,
+        wallets: current.wallets.map((item) =>
+          item.id === current.activeWalletId
+            ? {
+                ...item,
+                accounts: applyEffect(reverted, updated, 1),
+                transactions: sortTransactions(
+                  item.transactions.map((transaction) => (transaction.id === id ? updated : transaction)),
+                ),
+              }
+            : item,
         ),
       };
     });
@@ -209,17 +338,26 @@ export function useFinanceStore() {
 
   const deleteTransaction = useCallback((id: string) => {
     setState((current) => {
-      const existing = current.transactions.find((transaction) => transaction.id === id);
-      if (!existing) return current;
+      const wallet = current.wallets.find((item) => item.id === current.activeWalletId);
+      const existing = wallet?.transactions.find((transaction) => transaction.id === id);
+      if (!wallet || !existing) return current;
       return {
-        accounts: applyEffect(current.accounts, existing, -1),
-        transactions: current.transactions.filter((transaction) => transaction.id !== id),
+        ...current,
+        wallets: current.wallets.map((item) =>
+          item.id === current.activeWalletId
+            ? {
+                ...item,
+                accounts: applyEffect(item.accounts, existing, -1),
+                transactions: item.transactions.filter((transaction) => transaction.id !== id),
+              }
+            : item,
+        ),
       };
     });
   }, []);
 
   const transferBalance = useCallback((input: TransferInput): boolean => {
-    const amount = Math.floor(input.amount);
+    const amount = normalizeAmount(input.amount);
     if (
       !Number.isFinite(amount) ||
       amount <= 0 ||
@@ -230,11 +368,13 @@ export function useFinanceStore() {
       return false;
     }
     setState((current) => {
+      const wallet = current.wallets.find((item) => item.id === current.activeWalletId);
+      if (!wallet) return current;
       const destinationName =
-        current.accounts.find((account) => account.id === input.toAccountId)?.name ?? "Rekening";
+        wallet.accounts.find((account) => account.id === input.toAccountId)?.name ?? "Account";
       const transaction: Transaction = {
         id: createId(),
-        title: `Transfer ke ${destinationName}`,
+        title: `Transfer to ${destinationName}`,
         type: "transfer",
         category: null,
         amount,
@@ -243,19 +383,35 @@ export function useFinanceStore() {
         createdAt: normalizeDate(input.createdAt),
       };
       return {
-        accounts: applyEffect(current.accounts, transaction, 1),
-        transactions: sortTransactions([transaction, ...current.transactions]),
+        ...current,
+        wallets: current.wallets.map((item) =>
+          item.id === current.activeWalletId
+            ? {
+                ...item,
+                accounts: applyEffect(item.accounts, transaction, 1),
+                transactions: sortTransactions([transaction, ...item.transactions]),
+              }
+            : item,
+        ),
       };
     });
     return true;
   }, []);
 
   return {
-    accounts: state.accounts,
-    transactions: state.transactions,
+    wallets: state.wallets,
+    activeWalletId: activeWallet.id,
+    activeWallet,
+    accounts,
+    transactions,
     totalBalance,
+    currency: activeWallet.currency,
     activeAccountId,
     setActiveAccountId,
+    selectWallet,
+    createWallet,
+    renameWallet,
+    deleteWallet,
     addTransaction,
     updateTransaction,
     deleteTransaction,

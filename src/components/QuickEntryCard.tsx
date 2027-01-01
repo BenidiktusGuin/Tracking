@@ -4,8 +4,15 @@ import { Car, Minus, MoreHorizontal, Pencil, Plus, ShoppingBag, UtensilsCrossed 
 import type { LucideIcon } from "lucide-react";
 import DateTimePicker from "./DateTimePicker";
 import { categories } from "../data/seed";
-import type { Account, CategoryId, TransactionInput } from "../types/finance";
-import { formatDigits, formatTimestamp, parseDigits } from "../utils/format";
+import type { Account, CategoryId, Currency, TransactionInput } from "../types/finance";
+import {
+  allowsDecimal,
+  amountInputToNumber,
+  formatAmountInput,
+  formatTimestamp,
+  getCurrencySymbol,
+  parseAmountInput,
+} from "../utils/format";
 import { playExpenseSfx, playIncomeSfx } from "../utils/sfx";
 
 const categoryIcons: Record<CategoryId, LucideIcon> = {
@@ -20,16 +27,38 @@ const amountTextClass =
 
 interface QuickEntryCardProps {
   activeAccount: Account;
+  currency: Currency;
   onAddTransaction: (input: TransactionInput) => boolean;
 }
 
-export default function QuickEntryCard({ activeAccount, onAddTransaction }: QuickEntryCardProps) {
+export default function QuickEntryCard({ activeAccount, currency, onAddTransaction }: QuickEntryCardProps) {
   const [selectedCategory, setSelectedCategory] = useState<CategoryId>("makan");
-  const [digits, setDigits] = useState("");
+  const [amountInput, setAmountInput] = useState("");
   const [createdAt, setCreatedAt] = useState(() => new Date().toISOString());
+  const [isCustomDate, setIsCustomDate] = useState(false);
+  const [now, setNow] = useState(() => new Date().toISOString());
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [customTitle, setCustomTitle] = useState("");
   const pickerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (isCustomDate) return;
+    const updateNow = () => {
+      const current = new Date().toISOString();
+      setNow(current);
+      setCreatedAt(current);
+    };
+    updateNow();
+    const timer = window.setInterval(updateNow, 15_000);
+    return () => window.clearInterval(timer);
+  }, [isCustomDate]);
+
+  useEffect(() => {
+    setAmountInput((current) => {
+      if (!allowsDecimal(currency)) return current.split(".")[0];
+      return parseAmountInput(current, currency);
+    });
+  }, [currency]);
 
   useEffect(() => {
     if (!isPickerOpen) return;
@@ -49,29 +78,36 @@ export default function QuickEntryCard({ activeAccount, onAddTransaction }: Quic
     };
   }, [isPickerOpen]);
 
-  const displayAmount = formatDigits(digits);
+  const displayTimestamp = isCustomDate ? createdAt : now;
+  const displayAmount = formatAmountInput(amountInput, currency);
 
   const handleAmountChange = (event: ChangeEvent<HTMLInputElement>) => {
-    setDigits(parseDigits(event.target.value));
+    setAmountInput(parseAmountInput(event.target.value, currency));
   };
 
   const handleSave = (type: "expense" | "income") => {
-    const amount = Number(digits || "0");
+    const amount = amountInputToNumber(amountInput);
     if (amount <= 0) return;
     const category = categories.find((option) => option.id === selectedCategory);
-    const fallbackTitle = category?.label ?? "Lainnya";
+    const fallbackTitle = category?.label ?? "Other";
     const title = selectedCategory === "lainnya" ? customTitle.trim() || fallbackTitle : fallbackTitle;
+    const savedAt = isCustomDate ? createdAt : new Date().toISOString();
     const saved = onAddTransaction({
       title,
       type,
       category: selectedCategory,
       amount,
       accountId: activeAccount.id,
-      createdAt,
+      createdAt: savedAt,
     });
     if (!saved) return;
-    setDigits("");
+    const nextNow = new Date().toISOString();
+    setAmountInput("");
     setCustomTitle("");
+    setCreatedAt(nextNow);
+    setNow(nextNow);
+    setIsCustomDate(false);
+    setIsPickerOpen(false);
     if (type === "income") {
       playIncomeSfx();
     } else {
@@ -82,35 +118,41 @@ export default function QuickEntryCard({ activeAccount, onAddTransaction }: Quic
   return (
     <section className="min-w-0 rounded-3xl bg-[#c7ff3d] p-4 text-black md:p-6">
       <div className="flex flex-wrap items-start justify-between gap-2 md:gap-3">
-        <h2 className="text-base font-bold tracking-tight md:text-xl">Catat Cepat</h2>
+        <h2 className="text-base font-bold tracking-tight md:text-xl">Quick Entry</h2>
 
         <div ref={pickerRef} className="relative shrink-0">
           <button
             type="button"
-            aria-label="Ubah tanggal dan jam"
+            aria-label="Change date and time"
             aria-expanded={isPickerOpen}
             onClick={() => setIsPickerOpen((open) => !open)}
             className="flex items-center gap-1.5 rounded-full px-1 py-0.5 text-xs! font-medium text-black/65 transition-transform duration-100 ease-out active:scale-105 md:text-base!"
           >
-            <span>{formatTimestamp(new Date(createdAt))}</span>
+            <span>{formatTimestamp(new Date(displayTimestamp))}</span>
             <Pencil size={13} strokeWidth={2.4} />
           </button>
 
           {isPickerOpen && (
             <div className="absolute right-0 top-full z-30 mt-2 w-[340px] max-w-[calc(100vw-4rem)] rounded-2xl border border-white/10 bg-[#141512] p-1 shadow-2xl shadow-black/40">
-              <DateTimePicker value={createdAt} onChange={setCreatedAt} />
+              <DateTimePicker
+                value={displayTimestamp}
+                onChange={(next) => {
+                  setCreatedAt(next);
+                  setIsCustomDate(true);
+                }}
+              />
             </div>
           )}
         </div>
       </div>
 
       <div className="mt-3 flex items-baseline gap-2 md:mt-4">
-        <span className={amountTextClass}>Rp</span>
+        <span className={amountTextClass}>{getCurrencySymbol(currency)}</span>
         <input
           type="text"
-          inputMode="numeric"
+          inputMode={allowsDecimal(currency) ? "decimal" : "numeric"}
           autoComplete="off"
-          aria-label="Nominal transaksi"
+          aria-label="Transaction amount"
           placeholder="0"
           value={displayAmount}
           onChange={handleAmountChange}
@@ -148,8 +190,8 @@ export default function QuickEntryCard({ activeAccount, onAddTransaction }: Quic
         <input
           type="text"
           autoComplete="off"
-          aria-label="Nama transaksi lainnya"
-          placeholder="Nama transaksi (mis. Beli e-course)"
+          aria-label="Other transaction name"
+          placeholder="Transaction name (e.g. Online course)"
           value={customTitle}
           onChange={(event) => setCustomTitle(event.target.value)}
           className="mt-2.5 w-full rounded-xl border border-black/15 bg-black/[0.04] px-3 py-2 text-xs! font-medium text-black outline-none transition-colors placeholder:text-black/40 focus:border-black/35 md:mt-3 md:px-3.5 md:py-2.5 md:text-base!"
@@ -163,7 +205,7 @@ export default function QuickEntryCard({ activeAccount, onAddTransaction }: Quic
           className="flex items-center justify-center gap-1.5 rounded-full bg-[#ff4f5e] px-3 py-3 text-sm! font-semibold text-white transition-transform duration-100 ease-out active:scale-105 md:gap-2 md:px-4 md:py-3.5 md:text-base!"
         >
           <Minus size={18} strokeWidth={2.5} className="h-4 w-4 md:h-[18px] md:w-[18px]" />
-          <span>Pengeluaran</span>
+          <span>Expense</span>
         </button>
         <button
           type="button"
@@ -171,7 +213,7 @@ export default function QuickEntryCard({ activeAccount, onAddTransaction }: Quic
           className="flex items-center justify-center gap-1.5 rounded-full bg-[#11120f] px-3 py-3 text-sm! font-semibold text-white transition-transform duration-100 ease-out active:scale-105 md:gap-2 md:px-4 md:py-3.5 md:text-base!"
         >
           <Plus size={18} strokeWidth={2.5} className="h-4 w-4 md:h-[18px] md:w-[18px]" />
-          <span>Pemasukan</span>
+          <span>Income</span>
         </button>
       </div>
     </section>

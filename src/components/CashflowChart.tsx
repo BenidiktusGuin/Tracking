@@ -1,17 +1,17 @@
 import { useMemo, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import type { CashflowPeriod, CashflowPoint, Transaction } from "../types/finance";
-import { formatCompact, formatRupiah } from "../utils/format";
+import type { CashflowPeriod, CashflowPoint, Currency, Transaction } from "../types/finance";
+import { formatCompact, formatCurrency } from "../utils/format";
 
 const periodLabels: Record<CashflowPeriod, string> = {
-  thisWeek: "Minggu Ini",
-  thisMonth: "Bulan Ini",
-  thisYear: "Tahun Ini",
+  thisWeek: "This Week",
+  thisMonth: "This Month",
+  thisYear: "This Year",
 };
 
-const DAY_LABELS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
-const MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 function getWeekStart(date: Date): Date {
   const start = new Date(date);
@@ -37,9 +37,10 @@ interface ChartTooltipProps {
   active?: boolean;
   label?: string | number;
   payload?: Array<{ dataKey?: string | number; value?: number | string }>;
+  currency: Currency;
 }
 
-function ChartTooltip({ active, label, payload }: ChartTooltipProps) {
+function ChartTooltip({ active, label, payload, currency }: ChartTooltipProps) {
   if (!active || !payload?.length) return null;
   const income = payload.find((item) => item.dataKey === "income");
   const expense = payload.find((item) => item.dataKey === "expense");
@@ -51,16 +52,16 @@ function ChartTooltip({ active, label, payload }: ChartTooltipProps) {
         <div className="flex items-center justify-between gap-6">
           <span className="flex items-center gap-2 text-white/60">
             <span className="h-2 w-2 rounded-full bg-[#c7ff3d]" />
-            Pemasukan
+            Income
           </span>
-          <span className="font-semibold text-white">{formatRupiah(Number(income?.value ?? 0))}</span>
+          <span className="font-semibold text-white">{formatCurrency(Number(income?.value ?? 0), currency)}</span>
         </div>
         <div className="flex items-center justify-between gap-6">
           <span className="flex items-center gap-2 text-white/60">
             <span className="h-2 w-2 rounded-full bg-[#ff4f5e]" />
-            Pengeluaran
+            Expense
           </span>
-          <span className="font-semibold text-white">{formatRupiah(Number(expense?.value ?? 0))}</span>
+          <span className="font-semibold text-white">{formatCurrency(Number(expense?.value ?? 0), currency)}</span>
         </div>
       </div>
     </div>
@@ -69,9 +70,10 @@ function ChartTooltip({ active, label, payload }: ChartTooltipProps) {
 
 interface CashflowChartProps {
   transactions: Transaction[];
+  currency: Currency;
 }
 
-export default function CashflowChart({ transactions }: CashflowChartProps) {
+export default function CashflowChart({ transactions, currency }: CashflowChartProps) {
   const [period, setPeriod] = useState<CashflowPeriod>("thisWeek");
 
   const chart = useMemo(() => {
@@ -130,7 +132,7 @@ export default function CashflowChart({ transactions }: CashflowChartProps) {
     });
 
     const maxValue = data.reduce((max, point) => Math.max(max, point.income, point.expense), 0);
-    const step = getNiceStep(maxValue > 0 ? (maxValue * 1.15) / 3 : 50_000);
+    const step = getNiceStep(maxValue > 0 ? (maxValue * 1.15) / 3 : currency === "IDR" ? 50_000 : 50);
     const yMax = step * 3;
 
     return {
@@ -139,16 +141,16 @@ export default function CashflowChart({ transactions }: CashflowChartProps) {
       yMax,
       yTicks: [0, step, step * 2, yMax],
     };
-  }, [transactions, period]);
+  }, [transactions, period, currency]);
 
   return (
     <section className="min-w-0 rounded-3xl border border-white/[0.06] bg-[#141512] p-4 md:p-6">
       <div className="flex items-center justify-between gap-2 md:gap-3">
-        <h2 className="text-base font-semibold tracking-tight text-white md:text-xl">Arus Kas</h2>
+        <h2 className="text-base font-semibold tracking-tight text-white md:text-xl">Cashflow</h2>
 
         <div className="relative">
           <select
-            aria-label="Filter periode arus kas"
+            aria-label="Cashflow period filter"
             value={period}
             onChange={(event) => setPeriod(event.target.value as CashflowPeriod)}
             className="cursor-pointer appearance-none rounded-xl border border-white/10 bg-[#1a1b17] py-1.5 pl-3 pr-8 text-xs! font-medium text-white/80 outline-none transition-transform duration-100 ease-out focus:border-white/25 active:scale-105 md:py-2 md:pl-3.5 md:pr-9 md:text-base!"
@@ -169,13 +171,13 @@ export default function CashflowChart({ transactions }: CashflowChartProps) {
       <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[11px] md:mt-4 md:gap-x-6 md:gap-y-2 md:text-sm">
         <div className="flex items-center gap-1.5 md:gap-2">
           <span className="h-2 w-2 rounded-full bg-[#c7ff3d] md:h-2.5 md:w-2.5" />
-          <span className="text-white/50">Pemasukan:</span>
-          <span className="font-semibold text-white">{formatRupiah(chart.totals.income)}</span>
+          <span className="text-white/50">Income:</span>
+          <span className="font-semibold text-white">{formatCurrency(chart.totals.income, currency)}</span>
         </div>
         <div className="flex items-center gap-1.5 md:gap-2">
           <span className="h-2 w-2 rounded-full bg-[#ff4f5e] md:h-2.5 md:w-2.5" />
-          <span className="text-white/50">Pengeluaran:</span>
-          <span className="font-semibold text-white">{formatRupiah(chart.totals.expense)}</span>
+          <span className="text-white/50">Expense:</span>
+          <span className="font-semibold text-white">{formatCurrency(chart.totals.expense, currency)}</span>
         </div>
       </div>
 
@@ -205,18 +207,18 @@ export default function CashflowChart({ transactions }: CashflowChartProps) {
               axisLine={false}
               tickLine={false}
               tick={{ fill: "rgba(255,255,255,0.45)", fontSize: 12 }}
-              tickFormatter={(value: number) => formatCompact(value)}
+              tickFormatter={(value: number) => formatCompact(value, currency)}
               domain={[0, chart.yMax]}
               ticks={chart.yTicks}
             />
             <Tooltip
-              content={<ChartTooltip />}
+              content={<ChartTooltip currency={currency} />}
               cursor={{ stroke: "rgba(255,255,255,0.25)", strokeDasharray: "4 4" }}
             />
             <Area
               type="monotone"
               dataKey="income"
-              name="Pemasukan"
+              name="Income"
               stroke="#c7ff3d"
               strokeWidth={2.5}
               fill="url(#incomeFill)"
@@ -227,7 +229,7 @@ export default function CashflowChart({ transactions }: CashflowChartProps) {
             <Area
               type="monotone"
               dataKey="expense"
-              name="Pengeluaran"
+              name="Expense"
               stroke="#ff4f5e"
               strokeWidth={2.5}
               fill="url(#expenseFill)"

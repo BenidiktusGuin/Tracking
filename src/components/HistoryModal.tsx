@@ -3,8 +3,16 @@ import { createPortal } from "react-dom";
 import { ArrowRightLeft, Car, MoreHorizontal, ShoppingBag, UtensilsCrossed, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import EditTransactionModal from "./EditTransactionModal";
-import type { Account, AccountId, CategoryId, Transaction, TransactionType, TransactionUpdate } from "../types/finance";
-import { formatDateHeading, formatDateKey, formatRupiah, formatTime } from "../utils/format";
+import type {
+  Account,
+  AccountId,
+  CategoryId,
+  Currency,
+  Transaction,
+  TransactionType,
+  TransactionUpdate,
+} from "../types/finance";
+import { formatCurrency, formatDateHeading, formatDateKey, formatTime } from "../utils/format";
 
 const categoryIcons: Record<CategoryId, LucideIcon> = {
   makan: UtensilsCrossed,
@@ -36,15 +44,17 @@ function getAmountClass(type: TransactionType): string {
   return "text-white/85";
 }
 
-function getAmountText(transaction: Transaction): string {
-  if (transaction.type === "expense") return `-${formatRupiah(transaction.amount)}`;
-  if (transaction.type === "income") return `+${formatRupiah(transaction.amount)}`;
-  return formatRupiah(transaction.amount);
+function getAmountText(transaction: Transaction, currency: Currency): string {
+  const formatted = formatCurrency(transaction.amount, currency);
+  if (transaction.type === "expense") return `-${formatted}`;
+  if (transaction.type === "income") return `+${formatted}`;
+  return formatted;
 }
 
 interface HistoryModalProps {
   transactions: Transaction[];
   accounts: Account[];
+  currency: Currency;
   onClose: () => void;
   onUpdateTransaction: (id: string, updates: TransactionUpdate) => boolean;
   onDeleteTransaction: (id: string) => void;
@@ -53,6 +63,7 @@ interface HistoryModalProps {
 export default function HistoryModal({
   transactions,
   accounts,
+  currency,
   onClose,
   onUpdateTransaction,
   onDeleteTransaction,
@@ -98,13 +109,15 @@ export default function HistoryModal({
           <div className="flex items-center justify-between gap-3 px-5 pb-4 pt-5 sm:px-6 sm:pt-6">
             <div className="min-w-0">
               <h2 id="history-modal-title" className="text-lg font-semibold tracking-tight text-white sm:text-xl">
-                Semua Riwayat
+                All History
               </h2>
-              <p className="mt-1 text-xs text-white/45">{transactions.length} transaksi</p>
+              <p className="mt-1 text-xs text-white/45">
+                {transactions.length} {transactions.length === 1 ? "transaction" : "transactions"}
+              </p>
             </div>
             <button
               type="button"
-              aria-label="Tutup"
+              aria-label="Close"
               onClick={onClose}
               className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-white/55 transition-transform duration-100 ease-out hover:bg-white/5 hover:text-white active:scale-105"
             >
@@ -114,7 +127,7 @@ export default function HistoryModal({
 
           <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5 sm:px-6 sm:pb-6">
             {groups.length === 0 ? (
-              <p className="text-sm text-white/40">Belum ada transaksi.</p>
+              <p className="text-sm text-white/40">No transactions yet.</p>
             ) : (
               groups.map((group) => (
                 <div key={group.key} className="mt-5 first:mt-0">
@@ -147,7 +160,7 @@ export default function HistoryModal({
                             <span
                               className={`shrink-0 text-sm font-semibold tabular-nums sm:text-[15px] ${getAmountClass(transaction.type)}`}
                             >
-                              {getAmountText(transaction)}
+                              {getAmountText(transaction, currency)}
                             </span>
                           </button>
                         </li>
@@ -166,6 +179,7 @@ export default function HistoryModal({
           <EditTransactionModal
             transaction={editingTransaction}
             accounts={accounts}
+            currency={currency}
             onClose={() => setEditingTransaction(null)}
             onUpdate={onUpdateTransaction}
             onDelete={onDeleteTransaction}

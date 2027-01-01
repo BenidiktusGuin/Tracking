@@ -76,17 +76,17 @@ export default function DateTimePicker({ value, onChange }: DateTimePickerProps)
     <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
       <div className="flex items-center gap-2">
         <button type="button" onClick={() => applyPreset(0)} className={presetClass}>
-          Sekarang
+          Now
         </button>
         <button type="button" onClick={() => applyPreset(1)} className={presetClass}>
-          Kemarin
+          Yesterday
         </button>
       </div>
 
       <div className="mt-3 grid grid-cols-2 gap-3">
         <div>
           <label htmlFor={dateId} className={labelClass}>
-            Tanggal
+            Date
           </label>
           <input
             id={dateId}
@@ -99,7 +99,7 @@ export default function DateTimePicker({ value, onChange }: DateTimePickerProps)
         </div>
         <div>
           <label htmlFor={timeId} className={labelClass}>
-            Jam
+            Time
           </label>
           <input
             id={timeId}

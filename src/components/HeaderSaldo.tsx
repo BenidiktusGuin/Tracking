@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowRightLeft, ArrowUpRight, Landmark, Wallet } from "lucide-react";
+import { ArrowRightLeft, ArrowUpRight, Landmark, Menu, Wallet } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import TransferModal from "./TransferModal";
-import type { Account, AccountId, TransferInput } from "../types/finance";
-import { formatCompact, formatRupiah } from "../utils/format";
+import type { Account, AccountId, Currency, TransferInput } from "../types/finance";
+import { formatCompact, formatCurrency } from "../utils/format";
 
 const accountIcons: Record<AccountId, LucideIcon> = {
   cash: ArrowUpRight,
@@ -15,7 +15,10 @@ const accountIcons: Record<AccountId, LucideIcon> = {
 interface HeaderSaldoProps {
   totalBalance: number;
   accounts: Account[];
+  currency: Currency;
+  walletName: string;
   activeAccountId: AccountId;
+  onOpenSidebar: () => void;
   onSelectAccount: (accountId: AccountId) => void;
   onTransfer: (input: TransferInput) => boolean;
 }
@@ -23,7 +26,10 @@ interface HeaderSaldoProps {
 export default function HeaderSaldo({
   totalBalance,
   accounts,
+  currency,
+  walletName,
   activeAccountId,
+  onOpenSidebar,
   onSelectAccount,
   onTransfer,
 }: HeaderSaldoProps) {
@@ -32,10 +38,26 @@ export default function HeaderSaldo({
   return (
     <>
       <header className="flex flex-col gap-3 md:gap-5 xl:flex-row xl:items-end xl:justify-between">
-        <div className="shrink-0">
-          <p className="text-xs font-medium text-white/50 md:text-base">Total Saldo</p>
+        <div className="min-w-0 shrink-0">
+          <div className="flex min-w-0 items-center gap-2">
+            <button
+              type="button"
+              aria-label="Open sidebar"
+              onClick={onOpenSidebar}
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-white/10 bg-[#141512] text-white/75 transition-transform duration-100 ease-out hover:text-white active:scale-105"
+            >
+              <Menu size={16} strokeWidth={2.2} />
+            </button>
+            <p className="shrink-0 text-xs font-medium text-white/50 md:text-base">Total Balance</p>
+            <span
+              title={`${walletName} • ${currency}`}
+              className="min-w-0 max-w-[150px] truncate rounded-full border border-white/10 bg-[#141512] px-2.5 py-0.5 text-[10px]! font-semibold text-white/60 md:max-w-[200px] md:px-3 md:py-1 md:text-xs!"
+            >
+              {walletName} • {currency}
+            </span>
+          </div>
           <h1 className="mt-1 whitespace-nowrap text-[2rem] font-bold leading-none tracking-tight text-white sm:text-[2.25rem] md:mt-1.5 md:text-5xl lg:text-6xl">
-            {formatRupiah(totalBalance)}
+            {formatCurrency(totalBalance, currency)}
           </h1>
         </div>
 
@@ -59,7 +81,7 @@ export default function HeaderSaldo({
                   <Icon size={16} strokeWidth={2.2} className="h-3.5 w-3.5 shrink-0 md:h-4 md:w-4" />
                   <span>{account.name}</span>
                   <span className={active ? "text-[#0b0c0a]/40" : "text-white/30"}>•</span>
-                  <span>{formatCompact(account.balance)}</span>
+                  <span>{formatCompact(account.balance, currency)}</span>
                 </button>
               );
             })}
@@ -80,6 +102,7 @@ export default function HeaderSaldo({
         createPortal(
           <TransferModal
             accounts={accounts}
+            currency={currency}
             initialFromAccountId={activeAccountId}
             onClose={() => setIsTransferOpen(false)}
             onTransfer={onTransfer}
