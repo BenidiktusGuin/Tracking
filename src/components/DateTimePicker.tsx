@@ -1,6 +1,12 @@
-import { useId } from "react";
+import { useEffect, useId, useState } from "react";
 import type { ChangeEvent } from "react";
-import { formatDateInput, formatTimeInput, mergeDateAndTime } from "../utils/format";
+import {
+  formatDateInput,
+  formatTimeInput,
+  isValidDateInput,
+  isValidTimeInput,
+  mergeDateAndTime,
+} from "../utils/format";
 
 interface DateTimePickerProps {
   value: string;
@@ -17,23 +23,53 @@ export default function DateTimePicker({ value, onChange }: DateTimePickerProps)
   const id = useId();
   const dateId = `${id}-date`;
   const timeId = `${id}-time`;
+  const [dateDraft, setDateDraft] = useState(() => formatDateInput(value));
+  const [timeDraft, setTimeDraft] = useState(() => formatTimeInput(value));
+
+  useEffect(() => {
+    setDateDraft(formatDateInput(value));
+    setTimeDraft(formatTimeInput(value));
+  }, [value]);
 
   const handleDateChange = (event: ChangeEvent<HTMLInputElement>) => {
     const nextDate = event.target.value;
-    if (!nextDate) return;
-    onChange(mergeDateAndTime(nextDate, formatTimeInput(value)));
+    if (nextDate !== "" && !isValidDateInput(nextDate)) return;
+    setDateDraft(nextDate);
+    if (!isValidDateInput(nextDate)) return;
+    const fallbackTime = formatTimeInput(value);
+    const activeTime = isValidTimeInput(timeDraft) ? timeDraft : fallbackTime;
+    if (!isValidTimeInput(activeTime)) return;
+    setTimeDraft(activeTime);
+    onChange(mergeDateAndTime(nextDate, activeTime));
   };
 
   const handleTimeChange = (event: ChangeEvent<HTMLInputElement>) => {
     const nextTime = event.target.value;
-    if (!nextTime) return;
-    onChange(mergeDateAndTime(formatDateInput(value), nextTime));
+    if (nextTime !== "" && !isValidTimeInput(nextTime)) return;
+    setTimeDraft(nextTime);
+    if (!isValidTimeInput(nextTime)) return;
+    const fallbackDate = formatDateInput(value);
+    const activeDate = isValidDateInput(dateDraft) ? dateDraft : fallbackDate;
+    if (!isValidDateInput(activeDate)) return;
+    setDateDraft(activeDate);
+    onChange(mergeDateAndTime(activeDate, nextTime));
+  };
+
+  const handleDateBlur = () => {
+    if (!isValidDateInput(dateDraft)) setDateDraft(formatDateInput(value));
+  };
+
+  const handleTimeBlur = () => {
+    if (!isValidTimeInput(timeDraft)) setTimeDraft(formatTimeInput(value));
   };
 
   const applyPreset = (daysAgo: number) => {
     const next = new Date();
     if (daysAgo > 0) next.setDate(next.getDate() - daysAgo);
-    onChange(next.toISOString());
+    const iso = next.toISOString();
+    setDateDraft(formatDateInput(iso));
+    setTimeDraft(formatTimeInput(iso));
+    onChange(iso);
   };
 
   return (
@@ -55,8 +91,9 @@ export default function DateTimePicker({ value, onChange }: DateTimePickerProps)
           <input
             id={dateId}
             type="date"
-            value={formatDateInput(value)}
+            value={dateDraft}
             onChange={handleDateChange}
+            onBlur={handleDateBlur}
             className={fieldClass}
           />
         </div>
@@ -67,8 +104,9 @@ export default function DateTimePicker({ value, onChange }: DateTimePickerProps)
           <input
             id={timeId}
             type="time"
-            value={formatTimeInput(value)}
+            value={timeDraft}
             onChange={handleTimeChange}
+            onBlur={handleTimeBlur}
             className={fieldClass}
           />
         </div>

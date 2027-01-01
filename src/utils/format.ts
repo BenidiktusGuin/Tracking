@@ -22,8 +22,34 @@ export function formatCompact(value: number): string {
   return numberFormatter.format(value);
 }
 
+const DATE_INPUT_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const TIME_INPUT_PATTERN = /^\d{2}:\d{2}$/;
+
 function pad(value: number): string {
   return value.toString().padStart(2, "0");
+}
+
+function padYear(value: number): string {
+  return Math.max(0, value).toString().padStart(4, "0");
+}
+
+function toValidDate(value: Date | string): Date | null {
+  const date = typeof value === "string" ? new Date(value) : value;
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+export function isValidDateInput(value: string): boolean {
+  if (!DATE_INPUT_PATTERN.test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return false;
+  const date = new Date(year, month - 1, day);
+  return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
+}
+
+export function isValidTimeInput(value: string): boolean {
+  if (!TIME_INPUT_PATTERN.test(value)) return false;
+  const [hours, minutes] = value.split(":").map(Number);
+  return hours >= 0 && hours <= 23 && minutes >= 0 && minutes <= 59;
 }
 
 export function formatTimestamp(date: Date): string {
@@ -31,8 +57,9 @@ export function formatTimestamp(date: Date): string {
 }
 
 export function toDateTimeLocal(value: Date | string): string {
-  const date = typeof value === "string" ? new Date(value) : value;
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  const date = toValidDate(value);
+  if (!date) return "";
+  return `${padYear(date.getFullYear())}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
 export function fromDateTimeLocal(value: string): string {
@@ -46,19 +73,23 @@ export function formatTime(value: string): string {
 }
 
 export function formatDateInput(value: Date | string): string {
-  const date = typeof value === "string" ? new Date(value) : value;
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  const date = toValidDate(value);
+  if (!date) return "";
+  return `${padYear(date.getFullYear())}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
 export function formatTimeInput(value: Date | string): string {
-  const date = typeof value === "string" ? new Date(value) : value;
+  const date = toValidDate(value);
+  if (!date) return "";
   return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
 export function mergeDateAndTime(dateValue: string, timeValue: string): string {
-  if (!dateValue || !timeValue) return new Date().toISOString();
-  const safeTime = timeValue.length === 5 ? `${timeValue}:00` : timeValue;
-  return fromDateTimeLocal(`${dateValue}T${safeTime}`);
+  if (!isValidDateInput(dateValue) || !isValidTimeInput(timeValue)) return new Date().toISOString();
+  const [year, month, day] = dateValue.split("-").map(Number);
+  const [hours, minutes] = timeValue.split(":").map(Number);
+  const date = new Date(year, month - 1, day, hours, minutes, 0, 0);
+  return Number.isNaN(date.getTime()) ? new Date().toISOString() : date.toISOString();
 }
 
 export function formatDateKey(value: Date | string): string {
