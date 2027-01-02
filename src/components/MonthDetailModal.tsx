@@ -85,6 +85,7 @@ function ChartPanel({ title, items, total, currency }: ChartPanelProps) {
                   innerRadius={52}
                   outerRadius={76}
                   paddingAngle={2}
+                  minAngle={items.length > 1 ? 8 : 0}
                   stroke="none"
                   isAnimationActive={false}
                 >

@@ -144,7 +144,7 @@ export default function CashflowChart({ transactions, currency }: CashflowChartP
   }, [transactions, period, currency]);
 
   return (
-    <section className="min-w-0 rounded-3xl border border-white/[0.06] bg-[#141512] p-4 md:p-6">
+    <section className="min-w-0 rounded-3xl border border-white/[0.06] bg-[#141512] p-3.5 md:p-6">
       <div className="flex items-center justify-between gap-2 md:gap-3">
         <h2 className="text-base font-semibold tracking-tight text-white md:text-xl">Cashflow</h2>
 
@@ -168,7 +168,7 @@ export default function CashflowChart({ transactions, currency }: CashflowChartP
         </div>
       </div>
 
-      <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[11px] md:mt-4 md:gap-x-6 md:gap-y-2 md:text-sm">
+      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] md:mt-4 md:gap-x-6 md:gap-y-2 md:text-sm">
         <div className="flex items-center gap-1.5 md:gap-2">
           <span className="h-2 w-2 rounded-full bg-[#c7ff3d] md:h-2.5 md:w-2.5" />
           <span className="text-white/50">Income:</span>
@@ -181,7 +181,7 @@ export default function CashflowChart({ transactions, currency }: CashflowChartP
         </div>
       </div>
 
-      <div className="mt-3 h-32 w-full sm:h-36 md:mt-5 md:h-[300px]">
+      <div className="mt-2 h-24 w-full sm:h-36 md:mt-5 md:h-[300px]">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={chart.data} margin={{ top: 10, right: 6, left: 0, bottom: 0 }}>
             <defs>

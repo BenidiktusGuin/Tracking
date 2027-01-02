@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Menu, PiggyBank } from "lucide-react";
 import type { BudgetCategory, Budgets, Currency, Transaction } from "../types/finance";
-import { BUDGET_CATEGORIES, getBudgetOverview, getBudgetSummaries } from "../utils/budget";
+import { BUDGET_CATEGORIES, getBudgetSummaries } from "../utils/budget";
 import type { BudgetStatus } from "../utils/budget";
 import { CATEGORY_GROUP_LABELS } from "../utils/categories";
 import {
@@ -26,6 +26,7 @@ const STATUS_STYLES: Record<BudgetStatus, { label: string; text: string; bar: st
   unset: { label: "", text: "text-white/35", bar: "bg-white/15" },
   safe: { label: "On track", text: "text-white/40", bar: "bg-[#c7ff3d]" },
   near: { label: "Near limit", text: "text-[#ffb020]", bar: "bg-[#ffb020]" },
+  reached: { label: "Limit reached", text: "text-[#ff4f5e]", bar: "bg-[#ff4f5e]" },
   over: { label: "Over budget", text: "text-[#ff4f5e]", bar: "bg-[#ff4f5e]" },
 };
 
@@ -46,8 +47,6 @@ export default function BudgetsView({
   const [limitDraft, setLimitDraft] = useState("");
   const skipCommitRef = useRef(false);
   const summaries = useMemo(() => getBudgetSummaries(transactions, budgets), [transactions, budgets]);
-  const overview = useMemo(() => getBudgetOverview(summaries), [summaries]);
-  const overviewStyle = STATUS_STYLES[overview.status];
 
   useEffect(() => {
     skipCommitRef.current = false;
@@ -105,65 +104,7 @@ export default function BudgetsView({
         </p>
       </div>
 
-      <div className="mt-5 rounded-2xl bg-[#141512] p-4 md:mt-7 md:p-5">
-        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-          <div className="min-w-0">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/35">
-              Total spent this month
-            </p>
-            <p className="mt-1 break-words text-2xl font-bold leading-tight tracking-tight text-white tabular-nums">
-              {formatCurrency(overview.totalSpent, currency)}
-            </p>
-          </div>
-          <div className="min-w-0">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/35">
-              Combined limits
-            </p>
-            <p className="mt-1 text-sm font-semibold text-white/75 tabular-nums">
-              {overview.totalLimit !== null
-                ? formatCurrency(overview.totalLimit, currency)
-                : "No limits set"}
-            </p>
-          </div>
-          {overview.status !== "unset" && (
-            <p className={`text-[11px] font-semibold tabular-nums ${overviewStyle.text}`}>
-              {Math.floor(overview.percent ?? 0)}%
-            </p>
-          )}
-        </div>
-
-        {overview.totalLimit !== null ? (
-          <>
-            <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/[0.07]">
-              <div
-                className={`h-full rounded-full transition-all duration-300 ease-out ${overviewStyle.bar}`}
-                style={{ width: `${clampPercent(overview.percent)}%` }}
-              />
-            </div>
-            <p
-              className={`mt-2 text-[11px] font-medium ${
-                overview.status === "over"
-                  ? "text-[#ff4f5e]"
-                  : overview.status === "near"
-                    ? "text-[#ffb020]"
-                    : "text-white/45"
-              }`}
-            >
-              {overview.status === "over"
-                ? overview.overBy > 0
-                  ? `Over combined limits by ${formatCurrency(overview.overBy, currency)}`
-                  : "Combined limits reached"
-                : `${formatCurrency(overview.remaining, currency)} left across all limits`}
-            </p>
-          </>
-        ) : (
-          <p className="mt-2 text-[11px] font-medium text-white/40">
-            Set at least one category limit to track overall progress.
-          </p>
-        )}
-      </div>
-
-      <div className="mt-4 grid grid-cols-1 gap-3 md:mt-5 md:grid-cols-2">
+      <div className="mt-5 grid grid-cols-1 gap-3 md:mt-7 md:grid-cols-2">
         {summaries.map((summary) => {
           const category = BUDGET_CATEGORIES.find((item) => item.id === summary.id);
           if (!category) return null;
@@ -225,12 +166,12 @@ export default function BudgetsView({
 
               <p className="mt-2 min-h-4 text-[11px] font-medium text-white/45">
                 {summary.status === "over"
-                  ? summary.overBy > 0
-                    ? `Over budget by ${formatCurrency(summary.overBy, currency)}`
-                    : "No remaining budget"
-                  : summary.limit !== null
-                    ? `${formatCurrency(summary.remaining, currency)} remaining`
-                    : "Set a limit to track this category."}
+                  ? `Over budget by ${formatCurrency(summary.overBy, currency)}`
+                  : summary.status === "reached"
+                    ? "Limit reached"
+                    : summary.limit !== null
+                      ? `${formatCurrency(summary.remaining, currency)} remaining`
+                      : "Set a limit to track this category."}
               </p>
 
               <div className="mt-4 flex items-end justify-between gap-3">

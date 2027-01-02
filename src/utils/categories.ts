@@ -1,5 +1,6 @@
 import {
   Car,
+  Circle,
   Gamepad2,
   GraduationCap,
   HeartPulse,
@@ -10,6 +11,24 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { BudgetCategory, CategoryId } from "../types/finance";
+
+const FALLBACK_CATEGORY_ICON: LucideIcon = Circle;
+
+const CATEGORY_ICONS: Partial<Record<CategoryId, LucideIcon>> = {
+  makan: UtensilsCrossed,
+  transport: Car,
+  bills: ReceiptText,
+  health: HeartPulse,
+  belanja: ShoppingBag,
+  entertainment: Gamepad2,
+  education: GraduationCap,
+  lainnya: MoreHorizontal,
+};
+
+export function getCategoryIcon(category: CategoryId | null | undefined): LucideIcon {
+  if (!category) return FALLBACK_CATEGORY_ICON;
+  return CATEGORY_ICONS[category] ?? FALLBACK_CATEGORY_ICON;
+}
 
 export type CategoryGroup = "essential" | "nonEssential";
 
@@ -29,7 +48,7 @@ export const CATEGORY_LIST: CategoryMeta[] = [
     label: "Food",
     group: "essential",
     color: "#c7ff3d",
-    icon: UtensilsCrossed,
+    icon: getCategoryIcon("makan"),
   },
   {
     id: "transport",
@@ -37,7 +56,7 @@ export const CATEGORY_LIST: CategoryMeta[] = [
     label: "Transport",
     group: "essential",
     color: "#2dd4bf",
-    icon: Car,
+    icon: getCategoryIcon("transport"),
   },
   {
     id: "bills",
@@ -45,7 +64,7 @@ export const CATEGORY_LIST: CategoryMeta[] = [
     label: "Bills",
     group: "essential",
     color: "#fbbf24",
-    icon: ReceiptText,
+    icon: getCategoryIcon("bills"),
   },
   {
     id: "health",
@@ -53,7 +72,7 @@ export const CATEGORY_LIST: CategoryMeta[] = [
     label: "Health",
     group: "essential",
     color: "#f472b6",
-    icon: HeartPulse,
+    icon: getCategoryIcon("health"),
   },
   {
     id: "belanja",
@@ -61,7 +80,7 @@ export const CATEGORY_LIST: CategoryMeta[] = [
     label: "Shopping",
     group: "nonEssential",
     color: "#ff4f5e",
-    icon: ShoppingBag,
+    icon: getCategoryIcon("belanja"),
   },
   {
     id: "entertainment",
@@ -69,7 +88,7 @@ export const CATEGORY_LIST: CategoryMeta[] = [
     label: "Entertainment",
     group: "nonEssential",
     color: "#a78bfa",
-    icon: Gamepad2,
+    icon: getCategoryIcon("entertainment"),
   },
   {
     id: "education",
@@ -77,7 +96,7 @@ export const CATEGORY_LIST: CategoryMeta[] = [
     label: "Education",
     group: "nonEssential",
     color: "#60a5fa",
-    icon: GraduationCap,
+    icon: getCategoryIcon("education"),
   },
   {
     id: "lainnya",
@@ -85,7 +104,7 @@ export const CATEGORY_LIST: CategoryMeta[] = [
     label: "Other",
     group: "nonEssential",
     color: "#f3f3f1",
-    icon: MoreHorizontal,
+    icon: getCategoryIcon("lainnya"),
   },
 ];
 

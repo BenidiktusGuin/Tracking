@@ -85,16 +85,17 @@ export default function App() {
                 }}
               />
 
-              <div className="mt-4 grid grid-cols-1 gap-4 md:mt-7 md:gap-5 lg:grid-cols-2 lg:items-start lg:gap-6">
+              <div className="mt-3 grid grid-cols-1 gap-3 md:mt-7 md:gap-5 lg:grid-cols-2 lg:items-start lg:gap-6">
+                <QuickEntryCard
+                  key={`quick-${activeWalletId}`}
+                  activeAccount={activeAccount}
+                  currency={currency}
+                  onAddTransaction={addTransaction}
+                />
+
                 <CashflowChart transactions={transactions} currency={currency} />
 
-                <div className="flex min-w-0 flex-col gap-4 md:gap-5 lg:gap-6">
-                  <QuickEntryCard
-                    key={`quick-${activeWalletId}`}
-                    activeAccount={activeAccount}
-                    currency={currency}
-                    onAddTransaction={addTransaction}
-                  />
+                <div className="min-w-0 lg:col-span-2">
                   <HistoryList
                     key={`history-${activeWalletId}`}
                     transactions={transactions}

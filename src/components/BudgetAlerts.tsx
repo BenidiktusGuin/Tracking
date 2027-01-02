@@ -20,7 +20,8 @@ export default function BudgetAlerts({
   const alerts = useMemo(
     () =>
       getBudgetSummaries(transactions, budgets).filter(
-        (summary) => summary.status === "near" || summary.status === "over",
+        (summary) =>
+          summary.status === "near" || summary.status === "reached" || summary.status === "over",
       ),
     [transactions, budgets],
   );
@@ -32,10 +33,13 @@ export default function BudgetAlerts({
       <div className="overflow-hidden rounded-2xl bg-[#141512]">
         <div className="divide-y divide-white/[0.05]">
           {alerts.map((summary) => {
-            const over = summary.status === "over";
-            const text = over
-              ? `${summary.label} • Over budget by ${formatCurrency(summary.overBy, currency)}`
-              : `${summary.label} • ${Math.floor(summary.percent ?? 0)}% used`;
+            const over = summary.status === "over" || summary.status === "reached";
+            const text =
+              summary.status === "over"
+                ? `${summary.label} • Over budget by ${formatCurrency(summary.overBy, currency)}`
+                : summary.status === "reached"
+                  ? `${summary.label} • Limit reached`
+                  : `${summary.label} • ${Math.floor(summary.percent ?? 0)}% used`;
             return (
               <button
                 key={summary.id}

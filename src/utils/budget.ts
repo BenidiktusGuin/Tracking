@@ -12,7 +12,7 @@ export interface BudgetCategoryOption {
   icon: LucideIcon;
 }
 
-export type BudgetStatus = "unset" | "safe" | "near" | "over";
+export type BudgetStatus = "unset" | "safe" | "near" | "reached" | "over";
 
 export interface CategoryBudgetSummary {
   id: BudgetCategory;
@@ -114,7 +114,8 @@ export function getBudgetSummaries(
     const percent = (spent / limit) * 100;
     const overBy = spent > limit ? roundAmount(spent - limit) : 0;
     const remaining = spent < limit ? roundAmount(limit - spent) : 0;
-    const status: BudgetStatus = percent >= 100 ? "over" : percent >= 80 ? "near" : "safe";
+    const status: BudgetStatus =
+      overBy > 0 ? "over" : spent >= limit ? "reached" : percent >= 80 ? "near" : "safe";
 
     return {
       id: category.id,
@@ -148,7 +149,8 @@ export function getBudgetOverview(summaries: CategoryBudgetSummary[]): BudgetOve
   const percent = (totalSpent / totalLimit) * 100;
   const overBy = totalSpent > totalLimit ? roundAmount(totalSpent - totalLimit) : 0;
   const remaining = totalSpent < totalLimit ? roundAmount(totalLimit - totalSpent) : 0;
-  const status: BudgetStatus = percent >= 100 ? "over" : percent >= 80 ? "near" : "safe";
+  const status: BudgetStatus =
+    overBy > 0 ? "over" : totalSpent >= totalLimit ? "reached" : percent >= 80 ? "near" : "safe";
 
   return {
     totalSpent,

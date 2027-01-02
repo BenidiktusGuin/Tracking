@@ -166,9 +166,9 @@ export default function Sidebar({
             <div className="flex items-center justify-between gap-2 px-4 pb-4 pt-5">
               <div className="flex min-w-0 items-center gap-2.5">
                 <img
-                  src="/wallet-logo.jpeg"
+                  src="/wallet-logo.png"
                   alt="tracking logo"
-                  className="h-10 w-10 shrink-0 rounded-xl object-cover ring-1 ring-white/10"
+                  className="h-10 w-10 shrink-0 object-contain"
                 />
                 <div className="min-w-0">
                   <p className="truncate text-base font-bold tracking-tight text-white">tracking</p>

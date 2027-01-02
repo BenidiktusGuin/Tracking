@@ -3,8 +3,7 @@ import type { ChangeEvent } from "react";
 import { Minus, Pencil, Plus } from "lucide-react";
 import DateTimePicker from "./DateTimePicker";
 import type { Account, CategoryId, Currency, TransactionInput } from "../types/finance";
-import { CATEGORY_GROUP_LABELS, CATEGORY_LIST, getCategoryMeta } from "../utils/categories";
-import type { CategoryGroup } from "../utils/categories";
+import { CATEGORY_LIST, getCategoryIcon, getCategoryMeta } from "../utils/categories";
 import {
   allowsDecimal,
   amountInputToNumber,
@@ -15,10 +14,8 @@ import {
 } from "../utils/format";
 import { playExpenseSfx, playIncomeSfx } from "../utils/sfx";
 
-const CATEGORY_GROUPS: CategoryGroup[] = ["essential", "nonEssential"];
-
 const amountTextClass =
-  "font-sans! text-3xl! font-bold! leading-none! tracking-tight! text-black! md:text-5xl!";
+  "font-sans! text-2xl! font-bold! leading-none! tracking-tight! text-black! md:text-5xl!";
 
 interface QuickEntryCardProps {
   activeAccount: Account;
@@ -75,6 +72,7 @@ export default function QuickEntryCard({ activeAccount, currency, onAddTransacti
 
   const displayTimestamp = isCustomDate ? createdAt : now;
   const displayAmount = formatAmountInput(amountInput, currency);
+  const selectedMeta = getCategoryMeta(selectedCategory);
 
   const handleAmountChange = (event: ChangeEvent<HTMLInputElement>) => {
     setAmountInput(parseAmountInput(event.target.value, currency));
@@ -111,9 +109,17 @@ export default function QuickEntryCard({ activeAccount, currency, onAddTransacti
   };
 
   return (
-    <section className="min-w-0 rounded-3xl bg-[#c7ff3d] p-4 text-black md:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-2 md:gap-3">
-        <h2 className="text-base font-bold tracking-tight md:text-xl">Quick Entry</h2>
+    <section className="min-w-0 rounded-3xl bg-[#c7ff3d] p-3.5 text-black md:p-6">
+      <div className="flex items-center justify-between gap-2 md:gap-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <h2 className="shrink-0 text-[15px] font-bold leading-5 tracking-tight md:text-xl">Quick Entry</h2>
+          <span
+            aria-live="polite"
+            className="truncate rounded-full bg-black/[0.08] px-2 py-0.5 text-[10px] font-semibold text-black/60 md:text-xs"
+          >
+            {selectedMeta.label}
+          </span>
+        </div>
 
         <div ref={pickerRef} className="relative shrink-0">
           <button
@@ -141,7 +147,7 @@ export default function QuickEntryCard({ activeAccount, currency, onAddTransacti
         </div>
       </div>
 
-      <div className="mt-3 flex items-baseline gap-2 md:mt-4">
+      <div className="mt-2 flex items-baseline gap-1.5 md:mt-4 md:gap-2">
         <span className={amountTextClass}>{getCurrencySymbol(currency)}</span>
         <input
           type="text"
@@ -155,44 +161,32 @@ export default function QuickEntryCard({ activeAccount, currency, onAddTransacti
         />
       </div>
 
-      <div className="mt-3 space-y-2.5 md:mt-5 md:space-y-3">
-        {CATEGORY_GROUPS.map((group) => (
-          <div key={group}>
-            <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-black/45 md:text-[11px]">
-              {CATEGORY_GROUP_LABELS[group]}
-            </p>
-            <div className="flex flex-wrap gap-2 md:gap-2.5">
-              {CATEGORY_LIST.filter((category) => category.group === group).map((category) => {
-                const Icon = category.icon;
-                const selected = category.id === selectedCategory;
-                return (
-                  <button
-                    key={category.id}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => {
-                      setSelectedCategory(category.id);
-                      if (category.id !== "lainnya") setCustomTitle("");
-                    }}
-                    className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs! font-semibold transition-transform duration-100 ease-out active:scale-105 md:px-3 md:py-2 md:text-base! ${
-                      selected
-                        ? "border-[#11120f] bg-[#11120f] text-[#c7ff3d]"
-                        : "border-black/15 bg-black/[0.04] text-black/75 hover:bg-black/[0.08]"
-                    }`}
-                  >
-                    <span
-                      className="grid h-5 w-5 shrink-0 place-items-center rounded-md bg-[#11120f]"
-                      style={{ color: category.color }}
-                    >
-                      <Icon size={13} strokeWidth={2.2} />
-                    </span>
-                    <span>{category.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ))}
+      <div className="mt-2 grid grid-cols-4 gap-1.5 md:mt-5 md:gap-3">
+        {CATEGORY_LIST.map((category) => {
+          const Icon = getCategoryIcon(category.id);
+          const selected = category.id === selectedCategory;
+          return (
+            <button
+              key={category.id}
+              type="button"
+              aria-label={category.label}
+              title={category.label}
+              aria-pressed={selected}
+              onClick={() => {
+                setSelectedCategory(category.id);
+                if (category.id !== "lainnya") setCustomTitle("");
+              }}
+              className={`grid h-9 place-items-center rounded-xl border transition-all duration-150 ease-out active:scale-95 md:h-14 md:rounded-2xl ${
+                selected
+                  ? "border-[#11120f] bg-[#11120f] shadow-sm"
+                  : "border-black/10 bg-black/[0.045] text-black/65 hover:border-black/20 hover:bg-black/[0.08]"
+              }`}
+              style={selected ? { color: category.color } : undefined}
+            >
+              <Icon size={16} strokeWidth={2.1} className="h-4 w-4 md:h-[22px] md:w-[22px]" />
+            </button>
+          );
+        })}
       </div>
 
       {selectedCategory === "lainnya" && (
@@ -203,25 +197,25 @@ export default function QuickEntryCard({ activeAccount, currency, onAddTransacti
           placeholder="Transaction name"
           value={customTitle}
           onChange={(event) => setCustomTitle(event.target.value)}
-          className="mt-2.5 w-full rounded-xl border border-black/15 bg-black/[0.04] px-3 py-2 text-xs! font-medium text-black outline-none transition-colors placeholder:text-black/40 focus:border-black/35 md:mt-3 md:px-3.5 md:py-2.5 md:text-base!"
+          className="mt-1.5 w-full rounded-lg border border-black/15 bg-black/[0.04] px-2.5 py-1.5 text-xs! font-medium text-black outline-none transition-colors placeholder:text-black/40 focus:border-black/35 md:mt-3 md:rounded-xl md:px-3.5 md:py-2.5 md:text-base!"
         />
       )}
 
-      <div className="mt-4 grid grid-cols-2 gap-2.5 md:mt-5 md:gap-3">
+      <div className="mt-2 grid grid-cols-2 gap-2 md:mt-5 md:gap-3">
         <button
           type="button"
           onClick={() => handleSave("expense")}
-          className="flex items-center justify-center gap-1.5 rounded-full bg-[#ff4f5e] px-3 py-3 text-sm! font-semibold text-white transition-transform duration-100 ease-out active:scale-105 md:gap-2 md:px-4 md:py-3.5 md:text-base!"
+          className="flex items-center justify-center gap-1.5 rounded-full bg-[#ff4f5e] px-3 py-2.5 text-sm! font-semibold text-white transition-transform duration-100 ease-out active:scale-105 md:gap-2 md:px-4 md:py-3.5 md:text-base!"
         >
-          <Minus size={18} strokeWidth={2.5} className="h-4 w-4 md:h-[18px] md:w-[18px]" />
+          <Minus size={16} strokeWidth={2.5} className="h-4 w-4 md:h-[18px] md:w-[18px]" />
           <span>Expense</span>
         </button>
         <button
           type="button"
           onClick={() => handleSave("income")}
-          className="flex items-center justify-center gap-1.5 rounded-full bg-[#11120f] px-3 py-3 text-sm! font-semibold text-white transition-transform duration-100 ease-out active:scale-105 md:gap-2 md:px-4 md:py-3.5 md:text-base!"
+          className="flex items-center justify-center gap-1.5 rounded-full bg-[#11120f] px-3 py-2.5 text-sm! font-semibold text-[#c7ff3d] transition-transform duration-100 ease-out active:scale-105 md:gap-2 md:px-4 md:py-3.5 md:text-base!"
         >
-          <Plus size={18} strokeWidth={2.5} className="h-4 w-4 md:h-[18px] md:w-[18px]" />
+          <Plus size={16} strokeWidth={2.5} className="h-4 w-4 md:h-[18px] md:w-[18px]" />
           <span>Income</span>
         </button>
       </div>
