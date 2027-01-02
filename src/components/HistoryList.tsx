@@ -13,7 +13,7 @@ import type {
   TransactionType,
   TransactionUpdate,
 } from "../types/finance";
-import { formatCurrency, formatDateKey, formatTime } from "../utils/format";
+import { formatCurrency, formatTime } from "../utils/format";
 
 const categoryIcons: Record<CategoryId, LucideIcon> = {
   makan: UtensilsCrossed,
@@ -75,29 +75,26 @@ export default function HistoryList({
   const sortedTransactions = useMemo(
     () =>
       transactions
-        .map((transaction, index) => ({
-          transaction,
-          index,
-          time: new Date(transaction.createdAt).getTime(),
-        }))
-        .sort((a, b) => b.time - a.time || a.index - b.index)
+        .map((transaction, index) => {
+          const time = new Date(transaction.createdAt).getTime();
+          return {
+            transaction,
+            index,
+            time: Number.isFinite(time) ? time : Number.NEGATIVE_INFINITY,
+          };
+        })
+        .sort((a, b) => {
+          if (a.time === b.time) return a.index - b.index;
+          return b.time - a.time;
+        })
         .map((item) => item.transaction),
     [transactions],
   );
 
-  const visibleTransactions = useMemo(() => {
-    const todayKey = formatDateKey(new Date());
-    const today: Transaction[] = [];
-    const others: Transaction[] = [];
-    sortedTransactions.forEach((transaction) => {
-      if (formatDateKey(transaction.createdAt) === todayKey) {
-        if (today.length < DASHBOARD_LIMIT) today.push(transaction);
-      } else {
-        others.push(transaction);
-      }
-    });
-    return [...today, ...others].slice(0, DASHBOARD_LIMIT);
-  }, [sortedTransactions]);
+  const visibleTransactions = useMemo(
+    () => sortedTransactions.slice(0, DASHBOARD_LIMIT),
+    [sortedTransactions],
+  );
 
   return (
     <section className="min-w-0 rounded-3xl border border-white/[0.06] bg-[#141512] p-5 sm:p-6">

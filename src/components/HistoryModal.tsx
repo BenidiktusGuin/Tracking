@@ -72,12 +72,18 @@ export default function HistoryModal({
 
   const groups = useMemo(() => {
     const sorted = transactions
-      .map((transaction, index) => ({
-        transaction,
-        index,
-        time: new Date(transaction.createdAt).getTime(),
-      }))
-      .sort((a, b) => b.time - a.time || a.index - b.index)
+      .map((transaction, index) => {
+        const time = new Date(transaction.createdAt).getTime();
+        return {
+          transaction,
+          index,
+          time: Number.isFinite(time) ? time : Number.NEGATIVE_INFINITY,
+        };
+      })
+      .sort((a, b) => {
+        if (a.time === b.time) return a.index - b.index;
+        return b.time - a.time;
+      })
       .map((item) => item.transaction);
     const result: Array<{ key: string; heading: string; items: Transaction[] }> = [];
     sorted.forEach((transaction) => {

@@ -1,7 +1,9 @@
 import { useMemo, useState } from "react";
 import { ArrowUpRight, BarChart3, Menu } from "lucide-react";
+import FinanceScoreCard from "./FinanceScoreCard";
 import MonthDetailModal from "./MonthDetailModal";
 import type { Currency, Transaction } from "../types/finance";
+import { calculateFinanceScore } from "../utils/financeScore";
 import { formatCompact, formatCurrency } from "../utils/format";
 
 const MONTH_NAMES = [
@@ -112,6 +114,7 @@ export default function AnalyticsView({
 }: AnalyticsViewProps) {
   const [selectedMonthKey, setSelectedMonthKey] = useState<string | null>(null);
   const months = useMemo(() => buildMonthlyRecaps(transactions), [transactions]);
+  const financeScore = useMemo(() => calculateFinanceScore(transactions), [transactions]);
   const selectedMonth = selectedMonthKey
     ? months.find((month) => month.key === selectedMonthKey) ?? null
     : null;
@@ -140,6 +143,10 @@ export default function AnalyticsView({
         <p className="mt-2 max-w-xl text-sm text-white/50">
           Income, expenses, and net balance for {walletName}, grouped by month.
         </p>
+      </div>
+
+      <div className="mt-5 md:mt-7">
+        <FinanceScoreCard result={financeScore} />
       </div>
 
       {months.length === 0 ? (

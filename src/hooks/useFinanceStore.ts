@@ -94,14 +94,22 @@ function isWallet(value: unknown): value is Wallet {
   );
 }
 
+function getTransactionTime(transaction: Transaction): number {
+  const time = new Date(transaction.createdAt).getTime();
+  return Number.isFinite(time) ? time : Number.NEGATIVE_INFINITY;
+}
+
 function sortTransactions(transactions: Transaction[]): Transaction[] {
   return transactions
     .map((transaction, index) => ({
       transaction,
       index,
-      time: new Date(transaction.createdAt).getTime(),
+      time: getTransactionTime(transaction),
     }))
-    .sort((a, b) => b.time - a.time || a.index - b.index)
+    .sort((a, b) => {
+      if (a.time === b.time) return a.index - b.index;
+      return b.time - a.time;
+    })
     .map((item) => item.transaction);
 }
 
