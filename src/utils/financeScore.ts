@@ -1,4 +1,5 @@
 import type { Transaction } from "../types/finance";
+import { isNonEssentialSpend } from "./categories";
 
 export type FinanceScoreTierId = "poor" | "fair" | "average" | "good" | "great";
 
@@ -102,7 +103,7 @@ export function calculateFinanceScore(
     if (transaction.type === "income") income += transaction.amount;
     if (transaction.type === "expense") {
       expense += transaction.amount;
-      if (transaction.category === "belanja" || transaction.category === "lainnya") {
+      if (isNonEssentialSpend(transaction.category)) {
         nonEssentialExpense += transaction.amount;
       }
     }

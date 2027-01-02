@@ -2,9 +2,25 @@ export type TransactionType = "income" | "expense" | "transfer";
 
 export type AccountId = "cash" | "bank" | "ewallet";
 
-export type CategoryId = "makan" | "transport" | "belanja" | "lainnya";
+export type CategoryId =
+  | "makan"
+  | "transport"
+  | "bills"
+  | "health"
+  | "belanja"
+  | "entertainment"
+  | "education"
+  | "lainnya";
 
-export type BudgetCategory = "food" | "transport" | "shopping" | "other";
+export type BudgetCategory =
+  | "food"
+  | "transport"
+  | "bills"
+  | "health"
+  | "shopping"
+  | "entertainment"
+  | "education"
+  | "other";
 
 export type Budgets = Partial<Record<BudgetCategory, number>>;
 

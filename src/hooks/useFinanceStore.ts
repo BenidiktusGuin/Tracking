@@ -18,7 +18,16 @@ const BACKUP_APP = "tracking";
 const BACKUP_VERSION = 1;
 
 const ACCOUNT_IDS: AccountId[] = ["cash", "bank", "ewallet"];
-const BUDGET_CATEGORIES: BudgetCategory[] = ["food", "transport", "shopping", "other"];
+const BUDGET_CATEGORIES: BudgetCategory[] = [
+  "food",
+  "transport",
+  "bills",
+  "health",
+  "shopping",
+  "entertainment",
+  "education",
+  "other",
+];
 
 interface StoredFinance {
   wallets: Wallet[];
@@ -45,11 +54,29 @@ function isCurrency(value: unknown): value is Currency {
 }
 
 function isCategoryId(value: unknown): boolean {
-  return value === "makan" || value === "transport" || value === "belanja" || value === "lainnya";
+  return (
+    value === "makan" ||
+    value === "transport" ||
+    value === "bills" ||
+    value === "health" ||
+    value === "belanja" ||
+    value === "entertainment" ||
+    value === "education" ||
+    value === "lainnya"
+  );
 }
 
 function isBudgetCategory(value: unknown): value is BudgetCategory {
-  return value === "food" || value === "transport" || value === "shopping" || value === "other";
+  return (
+    value === "food" ||
+    value === "transport" ||
+    value === "bills" ||
+    value === "health" ||
+    value === "shopping" ||
+    value === "entertainment" ||
+    value === "education" ||
+    value === "other"
+  );
 }
 
 function isBudgets(value: unknown): value is Budgets {

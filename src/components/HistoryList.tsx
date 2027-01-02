@@ -1,26 +1,19 @@
 import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowRightLeft, Car, ChevronRight, MoreHorizontal, ShoppingBag, UtensilsCrossed } from "lucide-react";
+import { ArrowRightLeft, ChevronRight } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import EditTransactionModal from "./EditTransactionModal";
 import HistoryModal from "./HistoryModal";
 import type {
   Account,
   AccountId,
-  CategoryId,
   Currency,
   Transaction,
   TransactionType,
   TransactionUpdate,
 } from "../types/finance";
+import { getCategoryMeta } from "../utils/categories";
 import { formatCurrency, formatTime } from "../utils/format";
-
-const categoryIcons: Record<CategoryId, LucideIcon> = {
-  makan: UtensilsCrossed,
-  transport: Car,
-  belanja: ShoppingBag,
-  lainnya: MoreHorizontal,
-};
 
 const DASHBOARD_LIMIT = 4;
 
@@ -30,7 +23,7 @@ function getAccountName(accounts: Account[], accountId: AccountId): string {
 
 function getIcon(transaction: Transaction): LucideIcon {
   if (transaction.type === "transfer") return ArrowRightLeft;
-  return categoryIcons[transaction.category ?? "lainnya"];
+  return getCategoryMeta(transaction.category).icon;
 }
 
 function getSubtitle(transaction: Transaction, accounts: Account[]): string {
@@ -119,6 +112,7 @@ export default function HistoryList({
         <ul className="mt-4 divide-y divide-white/[0.05] [&>li:first-child>button]:pt-1 [&>li:last-child>button]:pb-0">
           {visibleTransactions.map((transaction) => {
             const Icon = getIcon(transaction);
+            const meta = transaction.type === "transfer" ? null : getCategoryMeta(transaction.category);
             return (
               <li key={transaction.id}>
                 <button
@@ -126,7 +120,10 @@ export default function HistoryList({
                   onClick={() => setEditingTransaction(transaction)}
                   className="flex w-full items-center gap-3.5 py-3.5 text-left transition-transform duration-100 ease-out active:scale-105 sm:gap-4"
                 >
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/[0.06] bg-white/[0.05] text-white/75">
+                  <span
+                    className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/[0.06] bg-white/[0.05] text-white/75"
+                    style={meta ? { backgroundColor: `${meta.color}1f`, color: meta.color } : undefined}
+                  >
                     <Icon size={18} strokeWidth={1.9} />
                   </span>
 

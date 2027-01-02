@@ -1,11 +1,7 @@
 import type { Account, CategoryOption, Wallet } from "../types/finance";
+import { CATEGORY_LIST } from "../utils/categories";
 
-export const categories: CategoryOption[] = [
-  { id: "makan", label: "Food" },
-  { id: "transport", label: "Transport" },
-  { id: "belanja", label: "Shopping" },
-  { id: "lainnya", label: "Other" },
-];
+export const categories: CategoryOption[] = CATEGORY_LIST.map(({ id, label }) => ({ id, label }));
 
 const emptyAccounts: Account[] = [
   { id: "cash", name: "Cash", balance: 0 },

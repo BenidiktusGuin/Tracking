@@ -2,23 +2,15 @@ import { useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { BarChart3, X } from "lucide-react";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
-import type { Currency, Transaction } from "../types/finance";
+import type { CategoryId, Currency, Transaction } from "../types/finance";
+import { getCategoryMeta } from "../utils/categories";
 import { formatCompact, formatCurrency } from "../utils/format";
-
-const CATEGORY_LABELS: Record<string, string> = {
-  makan: "Food",
-  transport: "Transport",
-  belanja: "Shopping",
-  lainnya: "Other",
-};
-
-const INCOME_COLORS = ["#c7ff3d", "#f3f3f1", "#ff4f5e", "#6e6f6b"];
-const EXPENSE_COLORS = ["#ff4f5e", "#f3f3f1", "#c7ff3d", "#6e6f6b"];
 
 interface BreakdownItem {
   name: string;
   value: number;
   share: number;
+  color: string;
 }
 
 interface ChartPanelProps {
@@ -26,7 +18,6 @@ interface ChartPanelProps {
   items: BreakdownItem[];
   total: number;
   currency: Currency;
-  colors: string[];
 }
 
 interface MonthDetailModalProps {
@@ -37,28 +28,31 @@ interface MonthDetailModalProps {
   onClose: () => void;
 }
 
-function getCategoryLabel(transaction: Transaction): string {
-  if (!transaction.category || transaction.category === "lainnya") return "Other";
-  return CATEGORY_LABELS[transaction.category] ?? "Other";
-}
-
 function buildBreakdown(transactions: Transaction[], type: "income" | "expense"): BreakdownItem[] {
-  const totals = new Map<string, number>();
+  const totals = new Map<CategoryId, number>();
   let total = 0;
 
   transactions.forEach((transaction) => {
     if (transaction.type !== type) return;
-    const label = getCategoryLabel(transaction);
-    totals.set(label, (totals.get(label) ?? 0) + transaction.amount);
+    const category = transaction.category ?? "lainnya";
+    totals.set(category, (totals.get(category) ?? 0) + transaction.amount);
     total += transaction.amount;
   });
 
   return Array.from(totals.entries())
-    .map(([name, value]) => ({ name, value, share: total > 0 ? (value / total) * 100 : 0 }))
+    .map(([category, value]) => {
+      const meta = getCategoryMeta(category);
+      return {
+        name: meta.label,
+        value,
+        share: total > 0 ? (value / total) * 100 : 0,
+        color: meta.color,
+      };
+    })
     .sort((a, b) => b.value - a.value || a.name.localeCompare(b.name));
 }
 
-function ChartPanel({ title, items, total, currency, colors }: ChartPanelProps) {
+function ChartPanel({ title, items, total, currency }: ChartPanelProps) {
   const typeLabel = title.replace(" Breakdown", "").toLowerCase();
 
   return (
@@ -94,8 +88,8 @@ function ChartPanel({ title, items, total, currency, colors }: ChartPanelProps) 
                   stroke="none"
                   isAnimationActive={false}
                 >
-                  {items.map((item, index) => (
-                    <Cell key={item.name} fill={colors[index % colors.length]} />
+                  {items.map((item) => (
+                    <Cell key={item.name} fill={item.color} />
                   ))}
                 </Pie>
                 <Tooltip
@@ -122,12 +116,12 @@ function ChartPanel({ title, items, total, currency, colors }: ChartPanelProps) 
           </div>
 
           <div className="mt-4 space-y-2">
-            {items.map((item, index) => (
+            {items.map((item) => (
               <div key={item.name} className="flex items-center justify-between gap-2 text-xs">
                 <div className="flex min-w-0 items-center gap-2">
                   <span
                     className="h-2.5 w-2.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: colors[index % colors.length] }}
+                    style={{ backgroundColor: item.color }}
                   />
                   <span className="truncate text-white/65">{item.name}</span>
                   <span className="shrink-0 text-white/35">{Math.round(item.share)}%</span>
@@ -243,14 +237,12 @@ export default function MonthDetailModal({
               items={details.incomeItems}
               total={details.income}
               currency={currency}
-              colors={INCOME_COLORS}
             />
             <ChartPanel
               title="Expense Breakdown"
               items={details.expenseItems}
               total={details.expense}
               currency={currency}
-              colors={EXPENSE_COLORS}
             />
           </div>
         </div>

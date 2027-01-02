@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
-import { Car, Minus, MoreHorizontal, Pencil, Plus, ShoppingBag, UtensilsCrossed } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { Minus, Pencil, Plus } from "lucide-react";
 import DateTimePicker from "./DateTimePicker";
-import { categories } from "../data/seed";
 import type { Account, CategoryId, Currency, TransactionInput } from "../types/finance";
+import { CATEGORY_GROUP_LABELS, CATEGORY_LIST, getCategoryMeta } from "../utils/categories";
+import type { CategoryGroup } from "../utils/categories";
 import {
   allowsDecimal,
   amountInputToNumber,
@@ -15,12 +15,7 @@ import {
 } from "../utils/format";
 import { playExpenseSfx, playIncomeSfx } from "../utils/sfx";
 
-const categoryIcons: Record<CategoryId, LucideIcon> = {
-  makan: UtensilsCrossed,
-  transport: Car,
-  belanja: ShoppingBag,
-  lainnya: MoreHorizontal,
-};
+const CATEGORY_GROUPS: CategoryGroup[] = ["essential", "nonEssential"];
 
 const amountTextClass =
   "font-sans! text-3xl! font-bold! leading-none! tracking-tight! text-black! md:text-5xl!";
@@ -88,8 +83,8 @@ export default function QuickEntryCard({ activeAccount, currency, onAddTransacti
   const handleSave = (type: "expense" | "income") => {
     const amount = amountInputToNumber(amountInput);
     if (amount <= 0) return;
-    const category = categories.find((option) => option.id === selectedCategory);
-    const fallbackTitle = category?.label ?? "Other";
+    const category = getCategoryMeta(selectedCategory);
+    const fallbackTitle = category.label;
     const title = selectedCategory === "lainnya" ? customTitle.trim() || fallbackTitle : fallbackTitle;
     const savedAt = isCustomDate ? createdAt : new Date().toISOString();
     const saved = onAddTransaction({
@@ -160,30 +155,44 @@ export default function QuickEntryCard({ activeAccount, currency, onAddTransacti
         />
       </div>
 
-      <div className="mt-3 flex flex-wrap gap-2 md:mt-5 md:gap-2.5">
-        {categories.map((category) => {
-          const Icon = categoryIcons[category.id];
-          const selected = category.id === selectedCategory;
-          return (
-            <button
-              key={category.id}
-              type="button"
-              aria-pressed={selected}
-              onClick={() => {
-                setSelectedCategory(category.id);
-                if (category.id !== "lainnya") setCustomTitle("");
-              }}
-              className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs! font-semibold transition-transform duration-100 ease-out active:scale-105 md:px-3 md:py-2 md:text-base! ${
-                selected
-                  ? "border-[#11120f] bg-[#11120f] text-[#c7ff3d]"
-                  : "border-black/15 bg-black/[0.04] text-black/75 hover:bg-black/[0.08]"
-              }`}
-            >
-              <Icon size={15} strokeWidth={2.2} className="h-3.5 w-3.5 md:h-[15px] md:w-[15px]" />
-              <span>{category.label}</span>
-            </button>
-          );
-        })}
+      <div className="mt-3 space-y-2.5 md:mt-5 md:space-y-3">
+        {CATEGORY_GROUPS.map((group) => (
+          <div key={group}>
+            <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-black/45 md:text-[11px]">
+              {CATEGORY_GROUP_LABELS[group]}
+            </p>
+            <div className="flex flex-wrap gap-2 md:gap-2.5">
+              {CATEGORY_LIST.filter((category) => category.group === group).map((category) => {
+                const Icon = category.icon;
+                const selected = category.id === selectedCategory;
+                return (
+                  <button
+                    key={category.id}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => {
+                      setSelectedCategory(category.id);
+                      if (category.id !== "lainnya") setCustomTitle("");
+                    }}
+                    className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs! font-semibold transition-transform duration-100 ease-out active:scale-105 md:px-3 md:py-2 md:text-base! ${
+                      selected
+                        ? "border-[#11120f] bg-[#11120f] text-[#c7ff3d]"
+                        : "border-black/15 bg-black/[0.04] text-black/75 hover:bg-black/[0.08]"
+                    }`}
+                  >
+                    <span
+                      className="grid h-5 w-5 shrink-0 place-items-center rounded-md bg-[#11120f]"
+                      style={{ color: category.color }}
+                    >
+                      <Icon size={13} strokeWidth={2.2} />
+                    </span>
+                    <span>{category.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
       </div>
 
       {selectedCategory === "lainnya" && (
