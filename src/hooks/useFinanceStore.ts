@@ -3,6 +3,8 @@ import { createEmptyAccounts, seedWallet } from "../data/seed";
 import type {
   Account,
   AccountId,
+  BudgetCategory,
+  Budgets,
   Currency,
   Transaction,
   TransactionInput,
@@ -16,6 +18,7 @@ const BACKUP_APP = "tracking";
 const BACKUP_VERSION = 1;
 
 const ACCOUNT_IDS: AccountId[] = ["cash", "bank", "ewallet"];
+const BUDGET_CATEGORIES: BudgetCategory[] = ["food", "transport", "shopping", "other"];
 
 interface StoredFinance {
   wallets: Wallet[];
@@ -43,6 +46,34 @@ function isCurrency(value: unknown): value is Currency {
 
 function isCategoryId(value: unknown): boolean {
   return value === "makan" || value === "transport" || value === "belanja" || value === "lainnya";
+}
+
+function isBudgetCategory(value: unknown): value is BudgetCategory {
+  return value === "food" || value === "transport" || value === "shopping" || value === "other";
+}
+
+function isBudgets(value: unknown): value is Budgets {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  return Object.entries(value as Record<string, unknown>).every(
+    ([key, amount]) =>
+      isBudgetCategory(key) &&
+      typeof amount === "number" &&
+      Number.isFinite(amount) &&
+      amount >= 0,
+  );
+}
+
+function normalizeBudgets(value: unknown): Budgets {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return {};
+  const source = value as Record<string, unknown>;
+  const budgets: Budgets = {};
+  BUDGET_CATEGORIES.forEach((category) => {
+    const amount = source[category];
+    if (typeof amount === "number" && Number.isFinite(amount) && amount > 0) {
+      budgets[category] = Math.round((amount + Number.EPSILON) * 100) / 100;
+    }
+  });
+  return budgets;
 }
 
 function isAccount(value: unknown): value is Account {
@@ -85,6 +116,7 @@ function isWallet(value: unknown): value is Wallet {
     typeof wallet.id === "string" &&
     typeof wallet.name === "string" &&
     isCurrency(wallet.currency) &&
+    (wallet.budgets === undefined || isBudgets(wallet.budgets)) &&
     Array.isArray(wallet.accounts) &&
     wallet.accounts.length === ACCOUNT_IDS.length &&
     wallet.accounts.every(isAccount) &&
@@ -118,6 +150,7 @@ function cloneWallet(wallet: Wallet): Wallet {
     ...wallet,
     accounts: wallet.accounts.map((account) => ({ ...account })),
     transactions: sortTransactions(wallet.transactions.map((transaction) => ({ ...transaction }))),
+    budgets: normalizeBudgets(wallet.budgets),
   };
 }
 
@@ -246,6 +279,7 @@ export function useFinanceStore() {
       currency,
       accounts: createEmptyAccounts(),
       transactions: [],
+      budgets: {},
     };
     setState((current) => ({
       wallets: [...current.wallets, wallet],
@@ -267,6 +301,27 @@ export function useFinanceStore() {
     },
     [state.wallets],
   );
+
+  const setCategoryBudget = useCallback((category: BudgetCategory, amount: number): void => {
+    if (!isBudgetCategory(category)) return;
+    const normalized = normalizeAmount(amount);
+    setState((current) => {
+      const wallet = current.wallets.find((item) => item.id === current.activeWalletId);
+      if (!wallet) return current;
+      const budgets: Budgets = { ...(wallet.budgets ?? {}) };
+      if (normalized <= 0) {
+        delete budgets[category];
+      } else {
+        budgets[category] = normalized;
+      }
+      return {
+        ...current,
+        wallets: current.wallets.map((item) =>
+          item.id === current.activeWalletId ? { ...item, budgets } : item,
+        ),
+      };
+    });
+  }, []);
 
   const deleteWallet = useCallback(
     (id: string): boolean => {
@@ -468,6 +523,7 @@ export function useFinanceStore() {
     createWallet,
     renameWallet,
     deleteWallet,
+    setCategoryBudget,
     addTransaction,
     updateTransaction,
     deleteTransaction,

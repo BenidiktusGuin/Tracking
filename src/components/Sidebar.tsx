@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import { createPortal } from "react-dom";
-import { BarChart3, Check, Download, House, Pencil, Trash2, Upload, Wallet as WalletIcon, X } from "lucide-react";
+import { BarChart3, Check, Download, House, Pencil, PiggyBank, Trash2, Upload, Wallet as WalletIcon, X } from "lucide-react";
 import NewWalletModal from "./NewWalletModal";
 import type { BackupImportResult } from "../hooks/useFinanceStore";
 import type { Currency, Wallet } from "../types/finance";
 
-export type SidebarView = "homepage" | "analytics";
+export type SidebarView = "home" | "analytics" | "budgets";
 
 interface SidebarProps {
   open: boolean;
@@ -189,11 +189,11 @@ export default function Sidebar({
             <nav className="space-y-1 px-3">
               <button
                 type="button"
-                aria-current={view === "homepage" ? "page" : undefined}
+                aria-current={view === "home" ? "page" : undefined}
                 tabIndex={open ? 0 : -1}
-                onClick={() => handleSelectView("homepage")}
+                onClick={() => handleSelectView("home")}
                 className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm! font-semibold transition-transform duration-100 ease-out active:scale-[0.98] ${
-                  view === "homepage"
+                  view === "home"
                     ? "bg-[#c7ff3d] text-[#0b0c0a]"
                     : "text-white/65 hover:bg-white/[0.05] hover:text-white"
                 }`}
@@ -214,6 +214,20 @@ export default function Sidebar({
               >
                 <BarChart3 size={17} strokeWidth={2.1} className="shrink-0" />
                 <span>Analytics</span>
+              </button>
+              <button
+                type="button"
+                aria-current={view === "budgets" ? "page" : undefined}
+                tabIndex={open ? 0 : -1}
+                onClick={() => handleSelectView("budgets")}
+                className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm! font-semibold transition-transform duration-100 ease-out active:scale-[0.98] ${
+                  view === "budgets"
+                    ? "bg-[#c7ff3d] text-[#0b0c0a]"
+                    : "text-white/65 hover:bg-white/[0.05] hover:text-white"
+                }`}
+              >
+                <PiggyBank size={17} strokeWidth={2.1} className="shrink-0" />
+                <span>Budgets</span>
               </button>
             </nav>
 

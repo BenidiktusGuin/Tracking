@@ -1,5 +1,7 @@
 import { useState } from "react";
 import AnalyticsView from "./components/AnalyticsView";
+import BudgetAlerts from "./components/BudgetAlerts";
+import BudgetsView from "./components/BudgetsView";
 import CashflowChart from "./components/CashflowChart";
 import HeaderSaldo from "./components/HeaderSaldo";
 import HistoryList from "./components/HistoryList";
@@ -22,6 +24,7 @@ export default function App() {
     createWallet,
     renameWallet,
     deleteWallet,
+    setCategoryBudget,
     addTransaction,
     updateTransaction,
     deleteTransaction,
@@ -29,7 +32,7 @@ export default function App() {
     createBackup,
     importBackup,
   } = useFinanceStore();
-  const [view, setView] = useState<SidebarView>("homepage");
+  const [view, setView] = useState<SidebarView>("home");
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const activeWallet = wallets.find((wallet) => wallet.id === activeWalletId) ?? wallets[0];
@@ -59,7 +62,7 @@ export default function App() {
 
       <div className="relative min-h-screen">
         <main className="relative mx-auto w-full max-w-7xl px-4 pb-8 pt-4 sm:px-6 md:pb-12 md:pt-10 lg:px-8">
-          {view === "homepage" ? (
+          {view === "home" ? (
             <>
               <HeaderSaldo
                 totalBalance={totalBalance}
@@ -69,6 +72,17 @@ export default function App() {
                 onOpenSidebar={() => setSidebarOpen(true)}
                 onSelectAccount={setActiveAccountId}
                 onTransfer={transferBalance}
+              />
+
+              <BudgetAlerts
+                key={`budget-alerts-${activeWalletId}`}
+                transactions={transactions}
+                budgets={activeWallet.budgets}
+                currency={currency}
+                onOpenBudgets={() => {
+                  setView("budgets");
+                  setSidebarOpen(false);
+                }}
               />
 
               <div className="mt-4 grid grid-cols-1 gap-4 md:mt-7 md:gap-5 lg:grid-cols-2 lg:items-start lg:gap-6">
@@ -92,7 +106,7 @@ export default function App() {
                 </div>
               </div>
             </>
-          ) : (
+          ) : view === "analytics" ? (
             <AnalyticsView
               key={`analytics-${activeWalletId}`}
               transactions={transactions}
@@ -100,7 +114,17 @@ export default function App() {
               walletName={activeWallet.name}
               onOpenSidebar={() => setSidebarOpen(true)}
             />
-          )}
+          ) : view === "budgets" ? (
+            <BudgetsView
+              key={`budgets-${activeWalletId}`}
+              transactions={transactions}
+              budgets={activeWallet.budgets}
+              currency={currency}
+              walletName={activeWallet.name}
+              onSetCategoryBudget={setCategoryBudget}
+              onOpenSidebar={() => setSidebarOpen(true)}
+            />
+          ) : null}
         </main>
       </div>
     </div>

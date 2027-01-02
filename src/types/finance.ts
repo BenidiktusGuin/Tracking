@@ -4,6 +4,10 @@ export type AccountId = "cash" | "bank" | "ewallet";
 
 export type CategoryId = "makan" | "transport" | "belanja" | "lainnya";
 
+export type BudgetCategory = "food" | "transport" | "shopping" | "other";
+
+export type Budgets = Partial<Record<BudgetCategory, number>>;
+
 export type CashflowPeriod = "thisWeek" | "thisMonth" | "thisYear";
 
 export type Currency = "USD" | "IDR" | "EUR";
@@ -31,6 +35,7 @@ export interface Wallet {
   currency: Currency;
   accounts: Account[];
   transactions: Transaction[];
+  budgets?: Budgets;
 }
 
 export interface TransactionInput {

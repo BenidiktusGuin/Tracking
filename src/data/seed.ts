@@ -23,4 +23,5 @@ export const seedWallet: Wallet = {
   currency: "USD",
   accounts: createEmptyAccounts(),
   transactions: [],
+  budgets: {},
 };
