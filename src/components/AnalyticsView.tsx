@@ -118,21 +118,15 @@ export default function AnalyticsView({
 
   return (
     <section className="min-h-[70vh]">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex items-center">
         <button
           type="button"
           aria-label="Open sidebar"
           onClick={onOpenSidebar}
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-white/10 bg-[#141512] text-white/75 transition-transform duration-100 ease-out hover:text-white active:scale-105"
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-white/70 transition-transform duration-100 ease-out hover:bg-white/[0.06] hover:text-white active:scale-105"
         >
           <Menu size={18} strokeWidth={2.2} />
         </button>
-        <span
-          title={`${walletName} • ${currency}`}
-          className="min-w-0 max-w-[180px] truncate rounded-full border border-white/10 bg-[#141512] px-2.5 py-1 text-[10px]! font-semibold text-white/60 sm:max-w-[260px] sm:px-3 sm:text-xs!"
-        >
-          {walletName} • {currency}
-        </span>
       </div>
 
       <div className="mt-5 md:mt-7">
@@ -168,38 +162,39 @@ export default function AnalyticsView({
                 type="button"
                 aria-label={`Open ${month.monthName} ${month.year} recap`}
                 onClick={() => setSelectedMonthKey(month.key)}
-                className={`group relative -mt-3 block w-full overflow-hidden rounded-3xl p-5 text-left shadow-lg shadow-black/10 transition-transform duration-150 ease-out first:mt-0 active:scale-[1.02] hover:-translate-y-1 md:mt-0 md:p-6 ${theme.bg} ${theme.text}`}
+                style={{ zIndex: index + 1 }}
+                className={`group relative -mt-6 block w-full overflow-hidden rounded-[2rem] px-4 pb-8 pt-4 text-left shadow-xl shadow-black/20 ring-1 ring-black/10 transition-transform duration-150 ease-out first:mt-0 last:pb-4 active:scale-[1.02] hover:-translate-y-1 md:mt-0 md:rounded-3xl md:p-5 md:last:pb-5 ${theme.bg} ${theme.text}`}
               >
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start justify-between gap-2.5">
                   <div className="min-w-0">
-                    <p className={`text-[10px] font-bold uppercase tracking-[0.18em] ${theme.muted}`}>
+                    <p className={`text-[9px] font-bold uppercase tracking-[0.16em] ${theme.muted}`}>
                       {month.year}
                     </p>
-                    <h2 className="mt-0.5 truncate text-2xl font-extrabold tracking-tight">
+                    <h2 className="mt-0 truncate text-xl font-extrabold tracking-tight md:text-2xl">
                       {month.monthName}
                     </h2>
                   </div>
                   <span
-                    className={`grid h-8 w-8 shrink-0 place-items-center rounded-full border ${theme.border} ${theme.muted}`}
+                    className={`grid h-7 w-7 shrink-0 place-items-center rounded-full border ${theme.border} ${theme.muted}`}
                   >
-                    <ArrowUpRight size={16} strokeWidth={2.4} />
+                    <ArrowUpRight size={14} strokeWidth={2.4} />
                   </span>
                 </div>
 
-                <div className="mt-5">
-                  <p className={`text-[10px] font-bold uppercase tracking-[0.18em] ${theme.muted}`}>
+                <div className="mt-2.5">
+                  <p className={`text-[9px] font-bold uppercase tracking-[0.16em] ${theme.muted}`}>
                     Net Total
                   </p>
-                  <p className="mt-1 break-words text-2xl font-bold tracking-tight md:text-3xl">
+                  <p className="mt-0.5 break-words text-2xl font-bold leading-tight tracking-tight md:text-[1.65rem]">
                     {formatCurrency(month.net, currency)}
                   </p>
                 </div>
 
-                <div className="mt-4 flex flex-wrap items-center gap-2 text-[11px] font-semibold md:text-xs">
-                  <span className={`rounded-full px-2.5 py-1 ${theme.chip}`}>
+                <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[10px] font-semibold md:text-[11px]">
+                  <span className={`rounded-full px-2 py-0.5 ${theme.chip}`}>
                     Income {formatCompact(month.income, currency)}
                   </span>
-                  <span className={`rounded-full px-2.5 py-1 ${theme.chip}`}>
+                  <span className={`rounded-full px-2 py-0.5 ${theme.chip}`}>
                     Expense {formatCompact(month.expense, currency)}
                   </span>
                 </div>

@@ -26,6 +26,8 @@ export default function App() {
     updateTransaction,
     deleteTransaction,
     transferBalance,
+    createBackup,
+    importBackup,
   } = useFinanceStore();
   const [view, setView] = useState<SidebarView>("homepage");
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -51,6 +53,8 @@ export default function App() {
         onCreateWallet={createWallet}
         onRenameWallet={renameWallet}
         onDeleteWallet={deleteWallet}
+        onExportBackup={createBackup}
+        onImportBackup={importBackup}
       />
 
       <div className="relative min-h-screen">
@@ -61,7 +65,6 @@ export default function App() {
                 totalBalance={totalBalance}
                 accounts={accounts}
                 currency={currency}
-                walletName={activeWallet.name}
                 activeAccountId={activeAccountId}
                 onOpenSidebar={() => setSidebarOpen(true)}
                 onSelectAccount={setActiveAccountId}

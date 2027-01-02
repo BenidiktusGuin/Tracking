@@ -70,7 +70,7 @@ export default function NewWalletModal({ onClose, onCreate }: NewWalletModalProp
               type="text"
               autoComplete="off"
               autoFocus
-              placeholder="e.g. Travel"
+              placeholder="Wallet name"
               value={name}
               onChange={(event) => {
                 setName(event.target.value);

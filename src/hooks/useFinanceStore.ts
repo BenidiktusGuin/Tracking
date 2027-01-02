@@ -11,13 +11,26 @@ import type {
   Wallet,
 } from "../types/finance";
 
-const STORAGE_KEY = "tracking:finance:v2";
+const STORAGE_KEY = "tracking:finance:v3";
+const BACKUP_APP = "tracking";
+const BACKUP_VERSION = 1;
 
 const ACCOUNT_IDS: AccountId[] = ["cash", "bank", "ewallet"];
 
 interface StoredFinance {
   wallets: Wallet[];
   activeWalletId: string;
+}
+
+interface BackupFile extends StoredFinance {
+  app: string;
+  version: number;
+  exportedAt: string;
+}
+
+export interface BackupImportResult {
+  ok: boolean;
+  error?: string;
 }
 
 function isAccountId(value: unknown): value is AccountId {
@@ -108,26 +121,27 @@ function cloneSeed(): StoredFinance {
   };
 }
 
+function normalizeStoredFinance(value: unknown): StoredFinance | null {
+  if (typeof value !== "object" || value === null) return null;
+  const stored = value as Partial<StoredFinance>;
+  if (!Array.isArray(stored.wallets) || stored.wallets.length === 0 || !stored.wallets.every(isWallet)) {
+    return null;
+  }
+  const wallets = (stored.wallets as Wallet[]).map(cloneWallet);
+  if (new Set(wallets.map((wallet) => wallet.id)).size !== wallets.length) return null;
+  const activeWallet = wallets.find((wallet) => wallet.id === stored.activeWalletId) ?? wallets[0];
+  return {
+    wallets,
+    activeWalletId: activeWallet.id,
+  };
+}
+
 function loadInitialState(): StoredFinance {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) {
-      const parsed: unknown = JSON.parse(raw);
-      if (typeof parsed === "object" && parsed !== null) {
-        const stored = parsed as Partial<StoredFinance>;
-        if (
-          Array.isArray(stored.wallets) &&
-          stored.wallets.length > 0 &&
-          stored.wallets.every(isWallet)
-        ) {
-          const wallets = (stored.wallets as Wallet[]).map(cloneWallet);
-          const activeWallet = wallets.find((wallet) => wallet.id === stored.activeWalletId) ?? wallets[0];
-          return {
-            wallets,
-            activeWalletId: activeWallet.id,
-          };
-        }
-      }
+      const parsed = normalizeStoredFinance(JSON.parse(raw) as unknown);
+      if (parsed) return parsed;
     }
   } catch {
     return cloneSeed();
@@ -356,6 +370,40 @@ export function useFinanceStore() {
     });
   }, []);
 
+  const createBackup = useCallback((): string => {
+    const backup: BackupFile = {
+      app: BACKUP_APP,
+      version: BACKUP_VERSION,
+      exportedAt: new Date().toISOString(),
+      wallets: state.wallets,
+      activeWalletId: state.activeWalletId,
+    };
+    return JSON.stringify(backup, null, 2);
+  }, [state]);
+
+  const importBackup = useCallback((raw: string): BackupImportResult => {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(raw) as unknown;
+    } catch {
+      return { ok: false, error: "Invalid JSON backup file." };
+    }
+    if (typeof parsed !== "object" || parsed === null) {
+      return { ok: false, error: "Invalid backup file." };
+    }
+    const backup = parsed as Partial<BackupFile>;
+    if (backup.app !== BACKUP_APP || backup.version !== BACKUP_VERSION) {
+      return { ok: false, error: "Unsupported backup file." };
+    }
+    const restored = normalizeStoredFinance(backup);
+    if (!restored) {
+      return { ok: false, error: "Backup does not contain valid wallet data." };
+    }
+    setState(restored);
+    setActiveAccountIdState("cash");
+    return { ok: true };
+  }, []);
+
   const transferBalance = useCallback((input: TransferInput): boolean => {
     const amount = normalizeAmount(input.amount);
     if (
@@ -416,6 +464,8 @@ export function useFinanceStore() {
     updateTransaction,
     deleteTransaction,
     transferBalance,
+    createBackup,
+    importBackup,
   };
 }
 

@@ -16,7 +16,6 @@ interface HeaderSaldoProps {
   totalBalance: number;
   accounts: Account[];
   currency: Currency;
-  walletName: string;
   activeAccountId: AccountId;
   onOpenSidebar: () => void;
   onSelectAccount: (accountId: AccountId) => void;
@@ -27,7 +26,6 @@ export default function HeaderSaldo({
   totalBalance,
   accounts,
   currency,
-  walletName,
   activeAccountId,
   onOpenSidebar,
   onSelectAccount,
@@ -44,17 +42,11 @@ export default function HeaderSaldo({
               type="button"
               aria-label="Open sidebar"
               onClick={onOpenSidebar}
-              className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-white/10 bg-[#141512] text-white/75 transition-transform duration-100 ease-out hover:text-white active:scale-105"
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-white/70 transition-transform duration-100 ease-out hover:bg-white/[0.06] hover:text-white active:scale-105"
             >
               <Menu size={16} strokeWidth={2.2} />
             </button>
             <p className="shrink-0 text-xs font-medium text-white/50 md:text-base">Total Balance</p>
-            <span
-              title={`${walletName} • ${currency}`}
-              className="min-w-0 max-w-[150px] truncate rounded-full border border-white/10 bg-[#141512] px-2.5 py-0.5 text-[10px]! font-semibold text-white/60 md:max-w-[200px] md:px-3 md:py-1 md:text-xs!"
-            >
-              {walletName} • {currency}
-            </span>
           </div>
           <h1 className="mt-1 whitespace-nowrap text-[2rem] font-bold leading-none tracking-tight text-white sm:text-[2.25rem] md:mt-1.5 md:text-5xl lg:text-6xl">
             {formatCurrency(totalBalance, currency)}

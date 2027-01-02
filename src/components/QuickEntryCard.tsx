@@ -191,7 +191,7 @@ export default function QuickEntryCard({ activeAccount, currency, onAddTransacti
           type="text"
           autoComplete="off"
           aria-label="Other transaction name"
-          placeholder="Transaction name (e.g. Online course)"
+          placeholder="Transaction name"
           value={customTitle}
           onChange={(event) => setCustomTitle(event.target.value)}
           className="mt-2.5 w-full rounded-xl border border-black/15 bg-black/[0.04] px-3 py-2 text-xs! font-medium text-black outline-none transition-colors placeholder:text-black/40 focus:border-black/35 md:mt-3 md:px-3.5 md:py-2.5 md:text-base!"

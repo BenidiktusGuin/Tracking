@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
-import type { FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { ChangeEvent, FormEvent } from "react";
 import { createPortal } from "react-dom";
-import { BarChart3, Check, House, Pencil, Trash2, Wallet as WalletIcon, X } from "lucide-react";
+import { BarChart3, Check, Download, House, Pencil, Trash2, Upload, Wallet as WalletIcon, X } from "lucide-react";
 import NewWalletModal from "./NewWalletModal";
+import type { BackupImportResult } from "../hooks/useFinanceStore";
 import type { Currency, Wallet } from "../types/finance";
 
 export type SidebarView = "homepage" | "analytics";
@@ -18,6 +19,8 @@ interface SidebarProps {
   onCreateWallet: (name: string, currency: Currency) => boolean;
   onRenameWallet: (id: string, name: string) => boolean;
   onDeleteWallet: (id: string) => void;
+  onExportBackup: () => string;
+  onImportBackup: (raw: string) => BackupImportResult;
 }
 
 export default function Sidebar({
@@ -31,10 +34,18 @@ export default function Sidebar({
   onCreateWallet,
   onRenameWallet,
   onDeleteWallet,
+  onExportBackup,
+  onImportBackup,
 }: SidebarProps) {
   const [isNewWalletOpen, setIsNewWalletOpen] = useState(false);
   const [editingWalletId, setEditingWalletId] = useState<string | null>(null);
   const [draftName, setDraftName] = useState("");
+  const [backupMessage, setBackupMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!open) setBackupMessage(null);
+  }, [open]);
 
   useEffect(() => {
     if (!open || isNewWalletOpen) return;
@@ -88,6 +99,44 @@ export default function Sidebar({
       onClose();
     }
     return created;
+  };
+
+  const handleExport = () => {
+    const data = onExportBackup();
+    const blob = new Blob([data], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `tracking-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setBackupMessage({ type: "success", text: "Backup exported." });
+  };
+
+  const handleImportClick = () => {
+    if (!fileInputRef.current) return;
+    fileInputRef.current.value = "";
+    fileInputRef.current.click();
+  };
+
+  const handleImportFile = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const result = onImportBackup(text);
+      if (!result.ok) {
+        setBackupMessage({ type: "error", text: result.error ?? "Invalid backup file." });
+        return;
+      }
+      cancelRename();
+      setBackupMessage({ type: "success", text: "Backup restored." });
+    } catch {
+      setBackupMessage({ type: "error", text: "Could not read backup file." });
+    }
   };
 
   return (
@@ -290,6 +339,49 @@ export default function Sidebar({
                   );
                 })}
               </div>
+            </div>
+
+            <div className="border-t border-white/[0.06] px-4 py-4">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/35">Backup (JSON)</p>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  tabIndex={open ? 0 : -1}
+                  onClick={handleExport}
+                  className="flex items-center justify-center gap-1.5 rounded-xl border border-white/10 px-2.5 py-2 text-[11px]! font-semibold text-white/70 transition-transform duration-100 ease-out hover:bg-white/[0.05] hover:text-white active:scale-105"
+                >
+                  <Download size={13} strokeWidth={2.2} className="shrink-0" />
+                  <span>Export Backup</span>
+                </button>
+                <button
+                  type="button"
+                  tabIndex={open ? 0 : -1}
+                  onClick={handleImportClick}
+                  className="flex items-center justify-center gap-1.5 rounded-xl border border-white/10 px-2.5 py-2 text-[11px]! font-semibold text-white/70 transition-transform duration-100 ease-out hover:bg-white/[0.05] hover:text-white active:scale-105"
+                >
+                  <Upload size={13} strokeWidth={2.2} className="shrink-0" />
+                  <span>Import Backup</span>
+                </button>
+              </div>
+              {backupMessage && (
+                <p
+                  role={backupMessage.type === "error" ? "alert" : "status"}
+                  className={`mt-2 text-[11px] font-medium ${
+                    backupMessage.type === "error" ? "text-[#ff4f5e]" : "text-[#c7ff3d]"
+                  }`}
+                >
+                  {backupMessage.text}
+                </p>
+              )}
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".json,application/json"
+                aria-label="Import backup file"
+                tabIndex={-1}
+                onChange={handleImportFile}
+                className="sr-only"
+              />
             </div>
           </div>
         </aside>
